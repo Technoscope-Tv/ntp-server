@@ -1506,7 +1506,7 @@ namespace Technoscope
             lblAltDurum.Text = Dil.T("Sunucu çalışıyor. Kapatınca durur.", "Server running. It stops when you close the program.", "Server läuft. Stoppt beim Schließen.");
         }
 
-        public void CizimeHazirla() { SaatGoster(); Refresh(); Application.DoEvents(); }
+        public void CizimeHazirla() { ActiveControl = lv; lv.SelectedItems.Clear(); SaatGoster(); Refresh(); Application.DoEvents(); }
 
         // ================= Sosyal medya ve iletişim =================
         static void Ac(string adres)
