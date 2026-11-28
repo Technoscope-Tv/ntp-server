@@ -25,8 +25,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Kamera, intercom ve yayın cihazları için NTP sunucusu")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyFileVersion("1.1.0.0")]
 
 namespace Technoscope
 {
@@ -971,7 +971,9 @@ namespace Technoscope
         ComboBox cmbKart;
         CheckBox chkHepsi;
         RadioButton rbYerel, rbUst;
-        TextBox txtUst, txtLog;
+        TextBox txtLog;
+        ComboBox cmbUst;
+        Button btnDene;
         NumericUpDown nudStratum;
         Button btnBaslat, btnYenile, btnExcel;
         Label lblKart, lblDurum, lblAltDurum, lblSaat, lblSaatAlt, lblStratumNot, lblSayac;
@@ -1077,8 +1079,16 @@ namespace Technoscope
             y += 28;
             rbUst = new RadioButton { Text = Dil.T("Başka bir NTP sunucusundan al:", "Take from another NTP server:", "Von anderem NTP-Server:"), Location = new Point(190, y + 1), AutoSize = true };
             p.Controls.Add(rbUst);
-            txtUst = new TextBox { Location = new Point(452, y), Size = new Size(226, 26), Text = "pool.ntp.org" };
-            p.Controls.Add(txtUst);
+            cmbUst = new ComboBox { Location = new Point(452, y), Size = new Size(158, 26), DropDownStyle = ComboBoxStyle.DropDown, DropDownWidth = 380, MaxDropDownItems = 16 };
+            cmbUst.SelectionChangeCommitted += (o, e) =>
+            {
+                var h = cmbUst.SelectedItem as HazirSunucu;
+                if (h != null) BeginInvoke((Action)(() => { cmbUst.Text = h.Adres; cmbUst.SelectionStart = cmbUst.Text.Length; }));
+            };
+            p.Controls.Add(cmbUst);
+            btnDene = new Button { Text = Dil.T("Dene", "Test", "Testen"), Location = new Point(616, y - 1), Size = new Size(62, 28), FlatStyle = FlatStyle.System };
+            btnDene.Click += (o, e) => UstuDene();
+            p.Controls.Add(btnDene);
             rbYerel.CheckedChanged += (o, e) => KaynakDegisti();
             y += 34; etiket("Stratum");
             nudStratum = new NumericUpDown { Location = new Point(190, y), Size = new Size(60, 26), Minimum = 1, Maximum = 15, Value = 10 };
@@ -1215,11 +1225,88 @@ namespace Technoscope
         void KaynakDegisti()
         {
             bool yerel = rbYerel.Checked;
-            txtUst.Enabled = !yerel && Srv == null;
+            cmbUst.Enabled = btnDene.Enabled = !yerel && Srv == null;
             nudStratum.Enabled = yerel && Srv == null;
             lblStratumNot.Text = yerel
                 ? Dil.T("Bu bilgisayarın saati kaynak; 10 önerilir.", "This computer's clock is the source; 10 is recommended.", "Uhr dieses Computers ist die Quelle; 10 empfohlen.")
                 : Dil.T("Üst sunucunun stratum değerine 1 eklenir (otomatik).", "Upstream stratum + 1 (automatic).", "Stratum des Servers + 1 (automatisch).");
+        }
+
+        // ---- Üst sunucu listesi ----
+        class HazirSunucu
+        {
+            public string Adres, Aciklama;
+            public override string ToString() { return Aciklama == null ? Adres : Adres + "   ·   " + Aciklama; }
+        }
+
+        static HazirSunucu[] Hazirlar()
+        {
+            return new[]
+            {
+                new HazirSunucu { Adres = "pool.ntp.org", Aciklama = Dil.T("NTP Pool, dünya geneli", "NTP Pool, worldwide", "NTP Pool, weltweit") },
+                new HazirSunucu { Adres = "europe.pool.ntp.org", Aciklama = Dil.T("NTP Pool, Avrupa", "NTP Pool, Europe", "NTP Pool, Europa") },
+                new HazirSunucu { Adres = "de.pool.ntp.org", Aciklama = Dil.T("NTP Pool, Almanya", "NTP Pool, Germany", "NTP Pool, Deutschland") },
+                new HazirSunucu { Adres = "tr.pool.ntp.org", Aciklama = Dil.T("NTP Pool, Türkiye", "NTP Pool, Türkiye", "NTP Pool, Türkei") },
+                new HazirSunucu { Adres = "ptbtime1.ptb.de", Aciklama = Dil.T("PTB, Almanya resmi saati", "PTB, German official time", "PTB, gesetzliche Zeit") },
+                new HazirSunucu { Adres = "time.ume.tubitak.gov.tr", Aciklama = Dil.T("TÜBİTAK UME, Türkiye resmi saati", "TÜBİTAK UME, Turkish official time", "TÜBİTAK UME, türkische Normalzeit") },
+                new HazirSunucu { Adres = "time.nist.gov", Aciklama = Dil.T("NIST, ABD", "NIST, USA", "NIST, USA") },
+                new HazirSunucu { Adres = "time.cloudflare.com", Aciklama = "Cloudflare" },
+                new HazirSunucu { Adres = "time.windows.com", Aciklama = "Microsoft" },
+                new HazirSunucu { Adres = "time.apple.com", Aciklama = "Apple" },
+                new HazirSunucu { Adres = "time.google.com", Aciklama = Dil.T("Google (artık saniyeyi yayar, başkalarıyla karıştırmayın)", "Google (smears leap seconds, don't mix with others)", "Google (verschmiert Schaltsekunden, nicht mischen)") },
+            };
+        }
+
+        readonly List<string> sonKullanilan = new List<string>();
+
+        void UstListesi(string sonlar)
+        {
+            sonKullanilan.Clear();
+            sonKullanilan.AddRange(sonlar.Split(',').Select(x => x.Trim()).Where(x => x != "").Take(5));
+            cmbUst.Items.Clear();
+            var hazir = Hazirlar();
+            foreach (var a in sonKullanilan)
+                if (!hazir.Any(h => h.Adres.Equals(a, StringComparison.OrdinalIgnoreCase)))
+                    cmbUst.Items.Add(new HazirSunucu { Adres = a, Aciklama = Dil.T("son kullanılan", "recently used", "zuletzt verwendet") });
+            cmbUst.Items.AddRange(hazir);
+        }
+
+        void SonaEkle(string adres)
+        {
+            sonKullanilan.RemoveAll(x => x.Equals(adres, StringComparison.OrdinalIgnoreCase));
+            sonKullanilan.Insert(0, adres);
+            while (sonKullanilan.Count > 5) sonKullanilan.RemoveAt(5);
+            string t = cmbUst.Text;
+            UstListesi(string.Join(",", sonKullanilan));
+            cmbUst.Text = t;
+        }
+
+        string UstAdres()
+        {
+            string t = cmbUst.Text.Trim();
+            int i = t.IndexOf(' ');                // listeden açıklamasıyla geldiyse sadece adres
+            return i > 0 ? t.Substring(0, i) : t;
+        }
+
+        async void UstuDene()
+        {
+            string a = UstAdres();
+            if (a == "") return;
+            btnDene.Enabled = false;
+            Durum(a + Dil.T(" deneniyor…", ": testing…", ": wird getestet…"), Metin);
+            string host = a; int port = 123;
+            int ik = host.LastIndexOf(':');
+            if (ik > 0 && host.IndexOf(':') == ik) { int pp; if (int.TryParse(host.Substring(ik + 1), out pp)) { port = pp; host = host.Substring(0, ik); } }
+            var s = await Task.Run(() => Sntp.Sor(host, port, 2000));
+            btnDene.Enabled = Srv == null && rbUst.Checked;
+            if (s.Hata != null)
+            {
+                Durum(a + ": " + s.Hata + Dil.T(". İnternet bağlantısını ya da güvenlik duvarını (UDP 123 çıkış) kontrol edin.", ". Check the internet connection or the firewall (outgoing UDP 123).", ". Internetverbindung oder Firewall (ausgehend UDP 123) prüfen."), Kirmizi);
+                return;
+            }
+            Durum("✓ " + a + " (" + s.Adres + ")  ·  stratum " + s.Stratum + "  ·  " + Dil.T("gecikme ", "delay ", "Verzögerung ") + s.GecikmeMs.ToString("0.0", Dil.Kultur) + " ms\n" +
+                  Dil.T("Bu bilgisayarın saat farkı: ", "This computer's clock offset: ", "Abweichung der Uhr dieses Computers: ") + NtpSunucu.FarkYazi(-s.OfsetMs), Yesil);
+            LogYaz(Dil.T("Deneme: ", "Test: ", "Test: ") + a + " ✓  stratum " + s.Stratum + ", " + Dil.T("fark ", "offset ", "Abweichung ") + NtpSunucu.FarkYazi(-s.OfsetMs));
         }
 
         // ---- Saat göstergesi ----
@@ -1273,13 +1360,13 @@ namespace Technoscope
                 adres = KartAdresi(n);
                 if (adres == null) { Durum(Dil.T("Kartın IP adresi yok. Önce karta adres verin (ör. IP Ayarla ile).", "The card has no IP address. Give it one first (e.g. with IP Ayarla).", "Die Karte hat keine IP-Adresse. Zuerst eine vergeben (z. B. mit IP Ayarla)."), Kirmizi); return; }
             }
-            if (rbUst.Checked && txtUst.Text.Trim() == "") { Durum(Dil.T("Üst NTP sunucusunun adresini yazın.", "Enter the upstream NTP server.", "Übergeordneten NTP-Server eingeben."), Kirmizi); return; }
+            if (rbUst.Checked && UstAdres() == "") { Durum(Dil.T("Üst NTP sunucusunun adresini yazın.", "Enter the upstream NTP server.", "Übergeordneten NTP-Server eingeben."), Kirmizi); return; }
 
             btnBaslat.Enabled = false;
             try
             {
                 await Task.Run(() => KuralAyarla(true));
-                var srv = new NtpSunucu { Adres = adres, UstKaynak = rbUst.Checked, UstSunucu = txtUst.Text.Trim(), YerelStratum = (int)nudStratum.Value };
+                var srv = new NtpSunucu { Adres = adres, UstKaynak = rbUst.Checked, UstSunucu = UstAdres(), YerelStratum = (int)nudStratum.Value };
                 srv.Log += t => { try { BeginInvoke((Action)(() => LogYaz(t))); } catch { } };
                 srv.Degisti += () => listeKirli = true;
                 srv.SaatDurumu += () => { try { BeginInvoke((Action)(() => { if (Srv == srv) CalisiyorDurumu(); })); } catch { } };
@@ -1313,6 +1400,7 @@ namespace Technoscope
                     return;
                 }
                 Srv = srv;
+                if (srv.UstKaynak) SonaEkle(srv.UstSunucu);
                 lv.Items.Clear();
                 Kilitle(true);
                 CalisiyorDurumu();
@@ -1398,7 +1486,7 @@ namespace Technoscope
                     satirlar.Add(new[] { Baslik }); stiller.Add(new[] { 1 });
                     satirlar.Add(new[] { Dil.T("Tarih", "Date", "Datum"), DateTime.Now.ToString("dd.MM.yyyy HH:mm") }); stiller.Add(new[] { 5, 0 });
                     satirlar.Add(new[] { Dil.T("Sunucu adresi", "Server address", "Serveradresse"), Srv != null ? (Srv.Adres.Equals(IPAddress.Any) ? Dil.T("tüm kartlar", "all cards", "alle Karten") : Srv.Adres.ToString()) : "" }); stiller.Add(new[] { 5, 0 });
-                    satirlar.Add(new[] { Dil.T("Saat kaynağı", "Time source", "Zeitquelle"), rbUst.Checked ? txtUst.Text.Trim() : Dil.T("Bu bilgisayarın saati", "This computer's clock", "Uhr dieses Computers") }); stiller.Add(new[] { 5, 0 });
+                    satirlar.Add(new[] { Dil.T("Saat kaynağı", "Time source", "Zeitquelle"), rbUst.Checked ? UstAdres() : Dil.T("Bu bilgisayarın saati", "This computer's clock", "Uhr dieses Computers") }); stiller.Add(new[] { 5, 0 });
                     satirlar.Add(new[] { Dil.T("Cihaz sayısı", "Devices", "Geräte"), lv.Items.Count.ToString() }); stiller.Add(new[] { 5, 0 });
                     satirlar.Add(new string[0]); stiller.Add(new int[0]);
                     int baslikSatiri = satirlar.Count + 1;
@@ -1460,7 +1548,8 @@ namespace Technoscope
             chkHepsi.Checked = al("hepsi", "0") == "1";
             rbUst.Checked = al("kaynak", "yerel") == "ust";
             rbYerel.Checked = !rbUst.Checked;
-            txtUst.Text = al("ust", "pool.ntp.org");
+            UstListesi(al("sonlar", ""));
+            cmbUst.Text = al("ust", "pool.ntp.org");
             int st; if (int.TryParse(al("stratum", "10"), out st) && st >= 1 && st <= 15) nudStratum.Value = st;
         }
 
@@ -1474,7 +1563,7 @@ namespace Technoscope
                 {
                     "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri(),
                     "N|kart|" + SeciliId(), "N|hepsi|" + (chkHepsi.Checked ? "1" : "0"), "N|kaynak|" + (rbUst.Checked ? "ust" : "yerel"),
-                    "N|ust|" + txtUst.Text.Trim(), "N|stratum|" + nudStratum.Value
+                    "N|ust|" + UstAdres(), "N|sonlar|" + string.Join(",", sonKullanilan), "N|stratum|" + nudStratum.Value
                 }, Encoding.UTF8);
             }
             catch { }
