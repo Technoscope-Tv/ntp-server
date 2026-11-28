@@ -924,16 +924,15 @@ namespace Technoscope
                 {
                     f.Show();
                     for (int i = 0; i < 30; i++) { Application.DoEvents(); Thread.Sleep(20); }
-                    using (var b = new Bitmap(f.ClientSize.Width, f.ClientSize.Height))
+                    f.CizimeHazirla();
+                    // Pencerenin tamamını çiz, sonra sadece iç alanı kes (ekran çözünürlüğünden bağımsız)
+                    using (var tum = new Bitmap(f.Width, f.Height))
                     {
-                        f.CizimeHazirla();
-                        var sinir = f.RectangleToScreen(f.ClientRectangle);
-                        try
-                        {
-                            using (var g = Graphics.FromImage(b)) g.CopyFromScreen(sinir.Location, Point.Empty, sinir.Size);
-                        }
-                        catch { f.DrawToBitmap(b, new Rectangle(Point.Empty, f.ClientSize)); }
-                        b.Save(a[1], System.Drawing.Imaging.ImageFormat.Png);
+                        f.DrawToBitmap(tum, new Rectangle(Point.Empty, f.Size));
+                        var ic = f.PointToScreen(Point.Empty);
+                        var kayma = new Point(ic.X - f.Left, ic.Y - f.Top);
+                        using (var b = tum.Clone(new Rectangle(kayma, f.ClientSize), tum.PixelFormat))
+                            b.Save(a[1], System.Drawing.Imaging.ImageFormat.Png);
                     }
                     f.Close();
                 }
@@ -965,7 +964,6 @@ namespace Technoscope
         const string InstagramAdres = "https://www.instagram.com/technoscope_tv/";
         const string FacebookAdres = "https://www.facebook.com/profile.php?id=61595733611951";
         const string GitHubAdres = "https://github.com/Technoscope-Tv/ntp-sunucusu";
-        const string SiteAdres = "https://technoscopetv.com";
         const string MailAdres = "info@technoscopetv.com";
 
         NtpSunucu Srv;
@@ -1488,7 +1486,6 @@ namespace Technoscope
             lblKart.Text = Dil.T("Cihazlarda NTP sunucusu olarak bu adresi yazın:  ", "Enter this address as NTP server on the devices:  ", "Diese Adresse als NTP-Server in den Geräten eintragen:  ") + "172.21.10.2";
             cmbKart.Items.Clear(); cmbKart.Items.Add("Ethernet   (" + Dil.T("Kablolu, bağlı", "Wired, connected", "Kabel, verbunden") + ")"); cmbKart.SelectedIndex = 0;
             btnBaslat.Text = Dil.T("■ Durdur", "■ Stop", "■ Stopp"); btnBaslat.BackColor = Kirmizi;
-            foreach (Control c in new Control[] { cmbKart, btnYenile, chkHepsi, rbYerel, rbUst, txtUst, nudStratum }) c.Enabled = false;
             Durum(Dil.T("✓ Çalışıyor: ", "✓ Running: ", "✓ Läuft: ") + "172.21.10.2" + Dil.T("  ·  kaynak: bu bilgisayarın saati, stratum ", "  ·  source: this computer's clock, stratum ", "  ·  Quelle: Uhr dieses Computers, Stratum ") + "10", Yesil);
             lblSayac.Text = "1.284" + Dil.T(" cevap", " replies", " Antworten") + "\n5" + Dil.T(" cihaz", " devices", " Geräte");
             var simdi = DateTime.Now;
@@ -1606,11 +1603,6 @@ namespace Technoscope
             ipucu.SetToolTip(lnkGit, Dil.T("Yeni sürümler ve kaynak kodu", "New versions and source code", "Neue Versionen und Quellcode"));
             header.Controls.Add(lnkGit);
             lnkGit.Left = lnkMail.Right + 4;
-            var lnkWeb = new LinkLabel { Text = "Web", AutoSize = true, Location = new Point(x0, 88), BackColor = Koyu, LinkColor = AcikMavi, ActiveLinkColor = Color.White, LinkBehavior = LinkBehavior.HoverUnderline, Font = new Font("Segoe UI", 9f) };
-            lnkWeb.LinkClicked += (o, e) => Ac(SiteAdres);
-            ipucu.SetToolTip(lnkWeb, "technoscopetv.com");
-            header.Controls.Add(lnkWeb);
-            lnkWeb.Left = lnkGit.Right + 4;
         }
 
         void MailAc()
