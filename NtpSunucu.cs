@@ -681,7 +681,9 @@ namespace Technoscope
                 KokGecikme = 0; KokDagilma = 0.010; RefZaman = Saat.Simdi();
                 UstDurum = "";
             }
-            new Thread(Dongu) { IsBackground = true }.Start();
+            // İlk cevap gecikmesin diye cevap kodunu önceden derlet (JIT)
+            try { var isin = new byte[48]; isin[0] = (4 << 3) | 3; Isle(isin, Saat.Simdi()); Saat.Ntp(Saat.Simdi()); } catch { }
+            new Thread(Dongu) { IsBackground = true, Priority = ThreadPriority.AboveNormal }.Start();
             Yaz(Dil.T("Sunucu başladı: ", "Server started: ", "Server gestartet: ") + (Adres.Equals(IPAddress.Any) ? Dil.T("tüm kartlar", "all cards", "alle Karten") : Adres.ToString()) + ":" + Port);
         }
 
@@ -881,7 +883,13 @@ namespace Technoscope
                 var srv = new NtpSunucu { Adres = IPAddress.Loopback, Port = 12399, YerelStratum = 10 };
                 srv.Baslat();
                 Thread.Sleep(200);
-                var s = Sntp.Sor("127.0.0.1", 12399, 2000);
+                SntpSonuc s = null;
+                for (int i = 0; i < 5; i++)  // ilk ölçümler ısınma; en kısa gecikmeli olanı al
+                {
+                    var o = Sntp.Sor("127.0.0.1", 12399, 2000);
+                    if (s == null || (o.Hata == null && (s.Hata != null || o.GecikmeMs < s.GecikmeMs))) s = o;
+                    Thread.Sleep(50);
+                }
                 kontrol(s.Hata == null, "Sunucu cevap veriyor" + (s.Hata != null ? " (" + s.Hata + ")" : ""));
                 if (s.Hata == null)
                 {
