@@ -6,6 +6,8 @@ by **Kamil Özgen · Technoscope**
 
 🇹🇷 [Türkçe](#türkçe) · 🇬🇧 [English](#english) · 🇩🇪 [Deutsch](#deutsch)
 
+<img src="ekran/ntp-tr-acik.png" alt="Technoscope NTP Sunucusu" width="520">
+
 ---
 
 ## Türkçe
