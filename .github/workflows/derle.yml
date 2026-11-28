@@ -1,0 +1,77 @@
+# Her "v" ile başlayan etikette (ör. v1.1) Windows'ta derler, test eder, zip'ler ve GitHub sürümünü yayınlar.
+# main dalına her gönderimde sadece deneme derlemesi ve test yapar (yayınlamaz).
+name: Derle ve yayınla
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  derle:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Exe'yi derle
+        shell: pwsh
+        run: |
+          $ad = "Technoscope_NTP_Sunucusu"
+          $kaynak = "NtpSunucu.cs"
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}" } else { $v = "deneme" }
+          if ($v -ne "deneme") {
+            $no = $v.TrimStart('v')
+            if (-not (Select-String -Path $kaynak -SimpleMatch "AssemblyVersion(`"$no.")) { throw "Kaynak koddaki AssemblyVersion $no değil" }
+          }
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $csc = & $vswhere -latest -products * -find "MSBuild\**\Bin\Roslyn\csc.exe" | Select-Object -First 1
+          if (-not $csc) { throw "csc.exe bulunamadı" }
+          $fw = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319"
+          $exe = "${ad}_$v.exe"
+          & $csc /nologo /target:winexe /platform:anycpu /optimize+ /langversion:7.3 /codepage:65001 `
+            /lib:$fw /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.IO.Compression.dll `
+            /win32icon:app.ico /resource:logo_small.png,logo.png /resource:oui.gz,oui.gz /out:$exe $kaynak
+          if ($LASTEXITCODE -ne 0) { throw "Derleme başarısız" }
+          "EXE=$exe" >> $env:GITHUB_ENV
+          "AD=$ad" >> $env:GITHUB_ENV
+          "SURUM=$v" >> $env:GITHUB_ENV
+      - name: Kendi kendine test
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--selftest","selftest.txt" -Wait -PassThru
+          Get-Content selftest.txt
+          if ($p.ExitCode -ne 0) { throw "Test başarısız" }
+      - name: Ekran görüntüleri
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          New-Item -ItemType Directory -Force ekran | Out-Null
+          foreach ($d in "tr","en","de") { foreach ($t in "acik","koyu") {
+            $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--ekran","ekran\ntp-$d-$t.png",$d,$t -Wait -PassThru
+            "ntp-$d-$t.png: $($p.ExitCode)"
+          } }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ekran-goruntuleri
+          path: ekran/*.png
+      - name: Zip'le
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force cikti | Out-Null
+          Copy-Item $env:EXE cikti/
+          Copy-Item NtpSunucu.cs "cikti/$($env:AD)_$($env:SURUM)_kaynak.cs"
+          Compress-Archive -Path cikti/* -DestinationPath "$($env:AD)_$($env:SURUM).zip" -Force
+          "ZIP=$($env:AD)_$($env:SURUM).zip" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: derleme
+          path: "*.zip"
+      - name: Sürümü yayınla
+        if: github.ref_type == 'tag'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notlar = "surum-notlari/$env:SURUM.md"
+          if (-not (Test-Path $notlar)) { "Technoscope NTP Sunucusu $env:SURUM" | Out-File -Encoding utf8 $notlar }
+          gh release create $env:SURUM $env:ZIP --title "Technoscope NTP Sunucusu $($env:SURUM.TrimStart('v'))" --notes-file $notlar
