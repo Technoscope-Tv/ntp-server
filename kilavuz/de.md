@@ -1,0 +1,83 @@
+# Technoscope NTP-Server · Handbuch {#baslangic}
+
+Windows 10 / 11 · by Kamil Özgen · Technoscope
+
+![Hauptfenster](../ekran/ntp-de-acik.png)
+
+## Wozu dient das Programm? {#ne}
+
+Das Programm macht einen Windows-PC zum **Zeitserver (NTP)** für die Geräte im Netz. In Sendenetzen ohne Internet haben Kameras, Intercoms, Recorder und Computer dieselbe Uhrzeit, sodass Logs und Aufnahmen zusammenpassen.
+
+Das Programm läuft, solange es geöffnet ist, und stoppt beim Schließen. Keine Installation nötig.
+
+> Dies ist ein NTP-Server mit Millisekunden-Genauigkeit. Er ist nicht die **PTP**-Uhr von Dante, AES67 und SMPTE ST 2110 und ersetzt sie nicht.
+
+## Schnellstart {#hizli}
+
+1. Zip herunterladen, entpacken und die exe doppelklicken. Die Frage nach Administratorrechten mit **Ja** beantworten (für die Firewall-Regel und den Windows-Zeitdienst).
+2. Unter **Netzwerkkarte** die Karte wählen, an der die Geräte hängen. Darunter steht die Adresse für die Geräte.
+3. Die **Zeitquelle** wählen: Uhr dieses Computers oder ein anderer NTP-Server.
+4. **Starten** klicken.
+5. In den Geräten die angezeigte Adresse als NTP-Server eintragen.
+
+> Meldet Windows „Unbekannter Herausgeber“: **Weitere Informationen → Trotzdem ausführen**.
+
+## Netzwerkkarte {#kart}
+
+- Der Server antwortet auf der gewählten Karte. Mit **Auf allen Netzwerkkarten antworten** läuft er auf allen Karten und zeigt die Adressen, auf denen er antwortet.
+- Hat die Karte keine Adresse oder ist das Kabel nicht eingesteckt, warnt das Programm. Eine Adresse vergeben Sie z. B. mit [IP Ayarla](https://github.com/Technoscope-Tv/ip-ayarla).
+
+## Zeitquelle {#kaynak}
+
+- **Uhr dieses Computers:** Die Geräte erhalten die Zeit dieses Computers. Am einfachsten für geschlossene Netze. Die PC-Uhr vorher richtig stellen.
+- **Von anderem NTP-Server:** Das Programm fragt den gewählten Server alle 64 Sekunden (jeweils 4 Messungen; die mit der kürzesten Verzögerung zählt). **Die PC-Uhr bleibt unverändert**; die Korrektur gilt nur für die verteilte Zeit.
+- Die Liste enthält fertige Server: NTP Pool (weltweit, Europa, Deutschland, Türkei), PTB (gesetzliche Zeit), TÜBİTAK UME (türkische Normalzeit), NIST, Cloudflare, Microsoft, Apple, Google. Eigene Server sind möglich (`10.1.1.1` oder `zeit.firma.local:123`).
+- **Testen** fragt den Server einmal und zeigt Stratum, Verzögerung und Abweichung der Uhr dieses Computers.
+
+> Die Google-Server verschmieren Schaltsekunden. Google nicht mit anderen Servern im selben Netz mischen.
+
+## Stratum {#stratum}
+
+Das Stratum zeigt den Abstand zur Zeitquelle (kleiner = näher).
+
+- Mit der Uhr dieses Computers wählen Sie das Stratum selbst; **10 wird empfohlen**, damit Geräte eine bessere Zeitquelle im Netz bevorzugen.
+- Mit einem anderen Server als Quelle ist das Stratum automatisch dessen Wert + 1.
+
+## Geräte, die die Zeit abfragen {#liste}
+
+Jedes abfragende Gerät erscheint in der Liste: IP-Adresse, Gerätename, Hersteller, Anzahl der Anfragen, letzte Anfrage und **Zeitabweichung**.
+
+- **Zeitabweichung:** Unterschied zwischen der eigenen Uhr des Geräts in der letzten Anfrage und diesem Server. Anfangs evtl. groß, wird mit der Synchronisierung kleiner. Manche Geräte senden keine Zeit; dann steht `—`.
+- **Excel-Export:** Speichert die Liste als farbige, filterbare `.xlsx`-Datei.
+- Unter der Uhr stehen die Zahl der Antworten und Geräte; das Feld unten zeigt Programmmeldungen.
+
+## Sauber umgesetzt {#dogruluk}
+
+- Antwortet NTPv1–v4-Clients und nutzt die 100-ns-Uhr von Windows.
+- Ist der übergeordnete Server nie erreichbar, erhalten die Geräte **„nicht synchronisiert“** (Stratum 16) statt einer falschen Zeit. War er vorher erreichbar, wird die letzte Korrektur weiter verwendet.
+
+## Windows-Zeitdienst {#w32time}
+
+Belegt der Windows-Zeitdienst (W32Time) Port 123, fragt das Programm nach: Mit **Ja** wird der Dienst gestoppt, solange das Programm läuft, und beim Schließen wieder gestartet.
+
+## Fehlerbehebung {#sorunlar}
+
+**„Port 123 ist belegt“**
+Ein anderes NTP-Programm (Meinberg NTP, ein anderer Zeitserver) oder der Windows-Zeitdienst läuft evtl. Das Programm schließen oder das Stoppen des Dienstes erlauben.
+
+**Ein Gerät erscheint nicht in der Liste**
+NTP-Server-Adresse im Gerät prüfen. Programm als Administrator starten, damit die Firewall-Regel (eingehend UDP 123) angelegt wird. Prüfen, ob Gerät und PC im selben Netz sind.
+
+**„Übergeordneter Server nicht erreichbar“**
+Internetverbindung und Firewall (ausgehend UDP 123) prüfen; mit **Testen** einen anderen Server versuchen. Im geschlossenen Netz **Uhr dieses Computers** wählen.
+
+**Die Zeitabweichung eines Geräts bleibt groß**
+Manche Geräte fragen nur alle paar Minuten oder nur beim Start. Gerät neu starten oder sein Synchronisierungsintervall verkürzen.
+
+## Einstellungen {#ayarlar}
+
+Sprache, Design, Karte und Quelle werden in `%AppData%\Technoscope\NtpSunucu.txt` gespeichert.
+
+## Kontakt {#iletisim}
+
+Fragen und Vorschläge: der Link **Kontakt** im Programm oder info@technoscopetv.com. Neue Versionen und Quellcode: [github.com/Technoscope-Tv/ntp-sunucusu](https://github.com/Technoscope-Tv/ntp-sunucusu). Videos: [YouTube @Technoscope_Tv](https://www.youtube.com/@Technoscope_Tv).
