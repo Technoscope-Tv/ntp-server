@@ -31,7 +31,7 @@ Program açıkken çalışır, kapatınca durur. Kurulum gerekmez.
 
 - **Bu bilgisayarın saati:** Cihazlar bu bilgisayarın saatini alır. Kapalı ağlar için en basit yoldur. Bilgisayarın saatini önceden doğru ayarlayın.
 - **Başka bir NTP sunucusundan al:** Program 64 saniyede bir seçtiğiniz sunucuya sorar (her seferinde 4 ölçüm, en kısa gecikmeli olan kullanılır). **Bilgisayarın saati değiştirilmez**; düzeltme sadece cihazlara dağıtılan saate uygulanır.
-- Listede hazır sunucular vardır: NTP Pool (dünya, Avrupa, Almanya, Türkiye), PTB (Almanya resmi saati), TÜBİTAK UME (Türkiye resmi saati), NIST, Cloudflare, Microsoft, Apple, Google. Kendi sunucunuzu da yazabilirsiniz (`10.1.1.1` ya da `saat.firma.local:123`).
+- Listede hazır sunucular vardır: NTP Pool (dünya, Avrupa, Almanya, Türkiye), PTB (Almanya resmi saati), TÜBİTAK UME (Türkiye resmi saati), NIST, Cloudflare, Microsoft, Apple, Google. Başka bir cihazın ya da kendi sunucunuzun adresini seçeneğin altındaki kutuya elle yazabilirsiniz (`10.1.1.1` ya da `saat.firma.local:123`). Kutuya tıklayınca bu seçenek kendiliğinden işaretlenir.
 - **Dene** düğmesi sunucuya bir kez sorar; stratum, gecikme ve bu bilgisayarın saat farkını gösterir.
 
 > Google'ın sunucusu artık saniyeleri yayar (smear). Aynı ağda Google ile diğer sunucuları karıştırmayın.

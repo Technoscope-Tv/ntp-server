@@ -31,7 +31,7 @@ The program works while it is open and stops when you close it. No installation 
 
 - **This computer's clock:** Devices get this computer's time. The simplest choice for closed networks. Set the PC clock correctly beforehand.
 - **Take from another NTP server:** The program asks the chosen server every 64 seconds (4 measurements each time; the one with the shortest delay is used). **The PC clock is not changed**; the correction is applied only to the time served to the devices.
-- The list has ready-made servers: NTP Pool (worldwide, Europe, Germany, Türkiye), PTB (German official time), TÜBİTAK UME (Turkish official time), NIST, Cloudflare, Microsoft, Apple, Google. You can also type your own (`10.1.1.1` or `time.company.local:123`).
+- The list has ready-made servers: NTP Pool (worldwide, Europe, Germany, Türkiye), PTB (German official time), TÜBİTAK UME (Turkish official time), NIST, Cloudflare, Microsoft, Apple, Google. You can also type the address of another device or your own server in the box under the option (`10.1.1.1` or `time.company.local:123`). Clicking the box selects the option automatically.
 - **Test** asks the server once and shows the stratum, the delay and this computer's clock offset.
 
 > Google's servers smear leap seconds. Don't mix Google with other servers on the same network.

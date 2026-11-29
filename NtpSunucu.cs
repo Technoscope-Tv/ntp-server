@@ -26,7 +26,7 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Kamera, intercom ve yayın cihazları için NTP sunucusu")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 [assembly: AssemblyFileVersion("1.2.0.0")]
 
 namespace Technoscope
@@ -1151,7 +1151,7 @@ namespace Technoscope
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96f, 96f);
-            ClientSize = new Size(720, 800);
+            ClientSize = new Size(720, 828);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             // ---- Başlık ----
@@ -1223,7 +1223,7 @@ namespace Technoscope
             });
 
             // ---- Ayarlar ve durum ----
-            var p = new Panel { Location = new Point(12, 176), Size = new Size(696, 572), BorderStyle = BorderStyle.FixedSingle };
+            var p = new Panel { Location = new Point(12, 176), Size = new Size(696, 600), BorderStyle = BorderStyle.FixedSingle };
             Controls.Add(p);
             int y = 12;
             Func<string, Label> etiket = s => { var l = new Label { Text = s, Location = new Point(12, y + 3), AutoSize = true }; p.Controls.Add(l); return l; };
@@ -1248,13 +1248,18 @@ namespace Technoscope
             y += 28;
             rbUst = new RadioButton { Text = Dil.T("Başka bir NTP sunucusundan al:", "Take from another NTP server:", "Von anderem NTP-Server:"), Location = new Point(190, y + 1), AutoSize = true };
             p.Controls.Add(rbUst);
-            cmbUst = new ComboBox { Location = new Point(452, y), Size = new Size(158, 26), DropDownStyle = ComboBoxStyle.DropDown, DropDownWidth = 380, MaxDropDownItems = 16 };
+            y += 28;
+            cmbUst = new ComboBox { Location = new Point(210, y), Size = new Size(400, 26), DropDownStyle = ComboBoxStyle.DropDown, DropDownWidth = 380, MaxDropDownItems = 16 };
             cmbUst.SelectionChangeCommitted += (o, e) =>
             {
                 var h = cmbUst.SelectedItem as HazirSunucu;
                 if (h != null) BeginInvoke((Action)(() => { cmbUst.Text = h.Adres; cmbUst.SelectionStart = cmbUst.Text.Length; }));
             };
             p.Controls.Add(cmbUst);
+            // Kutuya tıklayınca/yazınca "Başka bir NTP sunucusundan al" kendiliğinden seçilsin
+            cmbUst.Enter += (o, e) => { if (Srv == null && !rbUst.Checked) rbUst.Checked = true; };
+            cmbUst.DropDown += (o, e) => { if (Srv == null && !rbUst.Checked) rbUst.Checked = true; };
+            cmbUst.HandleCreated += (o, e) => IpucuYaz();
             btnDene = new Button { Text = Dil.T("Dene", "Test", "Testen"), Location = new Point(616, y - 1), Size = new Size(62, 28), FlatStyle = FlatStyle.System };
             btnDene.Click += (o, e) => UstuDene();
             p.Controls.Add(btnDene);
@@ -1307,9 +1312,9 @@ namespace Technoscope
             p.Controls.Add(txtLog);
 
             // ---- Alt satır ----
-            lblAltDurum = new Label { Location = new Point(16, 764), Size = new Size(570, 22), ForeColor = Metin };
+            lblAltDurum = new Label { Location = new Point(16, 792), Size = new Size(570, 22), ForeColor = Metin };
             Controls.Add(lblAltDurum);
-            var btnKapat = new Button { Text = Dil.T("Kapat", "Close", "Schließen"), Location = new Point(604, 758), Size = new Size(104, 32), FlatStyle = FlatStyle.System };
+            var btnKapat = new Button { Text = Dil.T("Kapat", "Close", "Schließen"), Location = new Point(604, 786), Size = new Size(104, 32), FlatStyle = FlatStyle.System };
             btnKapat.Click += (o, e) => Close();
             Controls.Add(btnKapat);
 
@@ -1394,7 +1399,8 @@ namespace Technoscope
         void KaynakDegisti()
         {
             bool yerel = rbYerel.Checked;
-            cmbUst.Enabled = btnDene.Enabled = !yerel && Srv == null;
+            cmbUst.Enabled = Srv == null;
+            btnDene.Enabled = !yerel && Srv == null;
             nudStratum.Enabled = yerel && Srv == null;
             lblStratumNot.Text = yerel
                 ? Dil.T("Bu bilgisayarın saati kaynak; 10 önerilir.", "This computer's clock is the source; 10 is recommended.", "Uhr dieses Computers ist die Quelle; 10 empfohlen.")
@@ -1448,6 +1454,14 @@ namespace Technoscope
             string t = cmbUst.Text;
             UstListesi(string.Join(",", sonKullanilan));
             cmbUst.Text = t;
+        }
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr SendMessage(IntPtr h, int msg, IntPtr w, string l);
+
+        // Boş kutuda soluk ipucu yazısı (CB_SETCUEBANNER)
+        void IpucuYaz()
+        {
+            try { SendMessage(cmbUst.Handle, 0x1703, IntPtr.Zero, Dil.T("IP ya da adres yazın, ör. 192.168.1.10", "Type an IP or address, e.g. 192.168.1.10", "IP oder Adresse eingeben, z. B. 192.168.1.10")); } catch { }
         }
 
         string UstAdres()
@@ -1718,7 +1732,7 @@ namespace Technoscope
             rbUst.Checked = al("kaynak", "yerel") == "ust";
             rbYerel.Checked = !rbUst.Checked;
             UstListesi(al("sonlar", ""));
-            cmbUst.Text = al("ust", "pool.ntp.org");
+            cmbUst.Text = al("ust", "");
             int st; if (int.TryParse(al("stratum", "10"), out st) && st >= 1 && st <= 15) nudStratum.Value = st;
         }
 

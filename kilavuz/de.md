@@ -31,7 +31,7 @@ Das Programm läuft, solange es geöffnet ist, und stoppt beim Schließen. Keine
 
 - **Uhr dieses Computers:** Die Geräte erhalten die Zeit dieses Computers. Am einfachsten für geschlossene Netze. Die PC-Uhr vorher richtig stellen.
 - **Von anderem NTP-Server:** Das Programm fragt den gewählten Server alle 64 Sekunden (jeweils 4 Messungen; die mit der kürzesten Verzögerung zählt). **Die PC-Uhr bleibt unverändert**; die Korrektur gilt nur für die verteilte Zeit.
-- Die Liste enthält fertige Server: NTP Pool (weltweit, Europa, Deutschland, Türkei), PTB (gesetzliche Zeit), TÜBİTAK UME (türkische Normalzeit), NIST, Cloudflare, Microsoft, Apple, Google. Eigene Server sind möglich (`10.1.1.1` oder `zeit.firma.local:123`).
+- Die Liste enthält fertige Server: NTP Pool (weltweit, Europa, Deutschland, Türkei), PTB (gesetzliche Zeit), TÜBİTAK UME (türkische Normalzeit), NIST, Cloudflare, Microsoft, Apple, Google. Die Adresse eines anderen Geräts oder eigenen Servers in das Feld unter der Option eintippen (`10.1.1.1` oder `zeit.firma.local:123`). Ein Klick in das Feld wählt die Option automatisch.
 - **Testen** fragt den Server einmal und zeigt Stratum, Verzögerung und Abweichung der Uhr dieses Computers.
 
 > Die Google-Server verschmieren Schaltsekunden. Google nicht mit anderen Servern im selben Netz mischen.
