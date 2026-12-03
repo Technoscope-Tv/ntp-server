@@ -1,4 +1,4 @@
-# Technoscope NTP Sunucusu
+# Technoscope NTP Server
 
 **Kamera, intercom ve yayın cihazları için saat sunucusu** · *Time server for cameras, intercoms and broadcast devices* · *Zeitserver für Kameras, Intercoms und Sendetechnik*
 
@@ -6,7 +6,7 @@ by **Kamil Özgen · Technoscope**
 
 🇹🇷 [Türkçe](#türkçe) · 🇬🇧 [English](#english) · 🇩🇪 [Deutsch](#deutsch)
 
-<img src="ekran/ntp-tr-acik.png" alt="Technoscope NTP Sunucusu" width="520">
+<img src="ekran/ntp-tr-acik.png" alt="Technoscope NTP Server" width="520">
 
 ---
 
@@ -24,7 +24,7 @@ Windows bilgisayarınızı ağdaki cihazlar için bir NTP (saat) sunucusuna çev
 - **Türkçe, English, Deutsch** · koyu / açık tema
 
 ### İndirme ve kullanım
-1. [**Releases**](https://github.com/Technoscope-Tv/ntp-sunucusu/releases/latest) sayfasından son sürümün zip dosyasını indirin, açın, exe'ye çift tıklayın.
+1. [**Releases**](https://github.com/Technoscope-Tv/ntp-server/releases/latest) sayfasından son sürümün zip dosyasını indirin, açın, exe'ye çift tıklayın.
 2. Yönetici izni ister (güvenlik duvarı izni için); **Evet**'e tıklayın.
 3. Ağ kartını ve saat kaynağını seçin, **Başlat**'a basın.
 4. Cihazların ayarlarında NTP sunucusu olarak programın gösterdiği adresi yazın.
@@ -48,7 +48,7 @@ Turns your Windows PC into an NTP (time) server for the devices on the network. 
 - **User manual:** **?** or **F1** in the program (offline) · [English](kilavuz/en.md)
 - **Türkçe, English, Deutsch** · dark / light theme
 
-Download the zip from [**Releases**](https://github.com/Technoscope-Tv/ntp-sunucusu/releases/latest), unzip, run the exe and click **Yes** for administrator rights. No installation needed. Windows 10/11.
+Download the zip from [**Releases**](https://github.com/Technoscope-Tv/ntp-server/releases/latest), unzip, run the exe and click **Yes** for administrator rights. No installation needed. Windows 10/11.
 
 > **Note:** This is an NTP server with millisecond accuracy. It is not the PTP clock used by Dante, AES67 and SMPTE ST 2110.
 
@@ -67,13 +67,11 @@ Macht Ihren Windows-PC zum NTP-Zeitserver für die Geräte im Netz. Damit Kamera
 - **Handbuch:** **?** oder **F1** im Programm (offline) · [Deutsch](kilavuz/de.md)
 - **Türkçe, English, Deutsch** · dunkles / helles Design
 
-Zip unter [**Releases**](https://github.com/Technoscope-Tv/ntp-sunucusu/releases/latest) herunterladen, entpacken, exe starten und Administratorrechte mit **Ja** bestätigen. Keine Installation nötig. Windows 10/11.
+Zip unter [**Releases**](https://github.com/Technoscope-Tv/ntp-server/releases/latest) herunterladen, entpacken, exe starten und Administratorrechte mit **Ja** bestätigen. Keine Installation nötig. Windows 10/11.
 
 > **Hinweis:** Dies ist ein NTP-Server mit Millisekunden-Genauigkeit, nicht die PTP-Uhr von Dante, AES67 und SMPTE ST 2110.
 
 ---
-
-Kaynak kodu zip içinde ve bu sayfada · *Source code in the zip and on this page* · *Quellcode im Zip und auf dieser Seite*
 
 Üretici listesi: IEEE OUI kaydı, [Wireshark](https://www.wireshark.org/)'ın `manuf` dosyası üzerinden.
 

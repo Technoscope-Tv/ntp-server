@@ -25,7 +25,7 @@ The program works while it is open and stops when you close it. No installation 
 ## Network card {#kart}
 
 - The server answers on the selected card. With **Answer on all network cards** it works on every card and lists the addresses it answers on.
-- If the card has no address or the cable is unplugged, the program warns you. You can give the card an address with [IP Ayarla](https://github.com/Technoscope-Tv/ip-ayarla).
+- If the card has no address or the cable is unplugged, the program warns you. You can give the card an address with [IP Setup](https://github.com/Technoscope-Tv/ip-setup).
 
 ## Time source {#kaynak}
 
@@ -60,6 +60,18 @@ Every device that asks for the time is listed: IP address, device name, manufact
 
 If the Windows Time service (W32Time) holds port 123, the program asks: with **Yes** the service is stopped while the program runs and restarted when it closes.
 
+
+## Updates {#guncelleme}
+
+When it starts, the program checks once on the internet whether a new version exists. Without internet it shows nothing.
+
+- If there is a new version, a yellow link replaces "by Kamil Özgen · Technoscope" in the header: **New version vX.Y available · Update**.
+- Click it and the program asks first. If you click **Yes**, it downloads the new version into the same folder, starts it and deletes the old exe.
+- The program never installs anything by itself. Nothing changes until you click.
+- If the NTP server is running, stop it first.
+- Your settings are kept.
+- If the program is in a folder it cannot write to, the release page opens in your browser; download the new zip there.
+- If a desktop shortcut points to the old exe, create it again for the new exe (the file name contains the version).
 ## Troubleshooting {#sorunlar}
 
 **"Port 123 is in use"**
@@ -80,4 +92,4 @@ Language, theme, card and source are stored in `%AppData%\Technoscope\NtpSunucu.
 
 ## Contact {#iletisim}
 
-Questions and ideas: the **Contact** link in the program or info@technoscopetv.com. New versions and source code: [github.com/Technoscope-Tv/ntp-sunucusu](https://github.com/Technoscope-Tv/ntp-sunucusu). Videos: [YouTube @Technoscope_Tv](https://www.youtube.com/@Technoscope_Tv).
+Questions and ideas: the **Contact** link in the program or info@technoscopetv.com. New versions: [github.com/Technoscope-Tv/ntp-server](https://github.com/Technoscope-Tv/ntp-server). Videos: [YouTube @Technoscope_Tv](https://www.youtube.com/@Technoscope_Tv).

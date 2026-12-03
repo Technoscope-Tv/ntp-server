@@ -1,4 +1,4 @@
-# Technoscope NTP Sunucusu · Kullanım kılavuzu {#baslangic}
+# Technoscope NTP Server · Kullanım kılavuzu {#baslangic}
 
 Windows 10 / 11 · by Kamil Özgen · Technoscope
 
@@ -25,7 +25,7 @@ Program açıkken çalışır, kapatınca durur. Kurulum gerekmez.
 ## Ağ kartı {#kart}
 
 - Sunucu seçtiğiniz kartta cevap verir. **Tüm ağ kartlarında cevap ver** işaretlenirse bütün kartlarda çalışır ve cevap verilecek adresler listelenir.
-- Kartın adresi yoksa ya da kablo takılı değilse program uyarır. Karta adres vermek için [IP Ayarla](https://github.com/Technoscope-Tv/ip-ayarla) aracını kullanabilirsiniz.
+- Kartın adresi yoksa ya da kablo takılı değilse program uyarır. Karta adres vermek için [IP Setup](https://github.com/Technoscope-Tv/ip-setup) aracını kullanabilirsiniz.
 
 ## Saat kaynağı {#kaynak}
 
@@ -60,6 +60,18 @@ Saat isteyen her cihaz listede görünür: IP adresi, cihaz adı, üretici, iste
 
 123 numaralı portu Windows Saat hizmeti (W32Time) kullanıyorsa program sorar: **Evet** derseniz hizmet program açıkken durdurulur, program kapanınca yeniden başlatılır.
 
+
+## Güncelleme {#guncelleme}
+
+Program açılışta internetten yeni sürüm olup olmadığına bir kez bakar. İnternet yoksa hiçbir şey göstermez.
+
+- Yeni sürüm varsa başlıkta "by Kamil Özgen · Technoscope" yazısının yerinde sarı bir bağlantı çıkar: **Yeni sürüm vX.Y hazır · Güncelle**.
+- Bağlantıya basınca program onay ister. **Evet** derseniz yeni sürümü indirir, aynı klasöre koyar, yeni sürümü açar ve eski exe'yi siler.
+- Program kendiliğinden hiçbir şey kurmaz. Siz basmadıkça bir şey değişmez.
+- NTP sunucusu çalışıyorsa önce durdurun.
+- Ayarlarınız korunur.
+- Program yazılamayan bir klasördeyse sürüm sayfası tarayıcıda açılır; yeni zip'i oradan indirin.
+- Masaüstü kısayolu eski exe'yi gösteriyorsa yeni exe için kısayolu yeniden oluşturun (dosya adında sürüm numarası var).
 ## Sorun giderme {#sorunlar}
 
 **"123 numaralı port kullanımda"**
@@ -80,4 +92,4 @@ Dil, tema, kart ve kaynak seçimleri `%AppData%\Technoscope\NtpSunucu.txt` dosya
 
 ## İletişim {#iletisim}
 
-Soru ve öneriler için programdaki **İletişim** bağlantısı ya da info@technoscopetv.com. Yeni sürümler ve kaynak kodu: [github.com/Technoscope-Tv/ntp-sunucusu](https://github.com/Technoscope-Tv/ntp-sunucusu). Videolar: [YouTube @Technoscope_Tv](https://www.youtube.com/@Technoscope_Tv).
+Soru ve öneriler için programdaki **İletişim** bağlantısı ya da info@technoscopetv.com. Yeni sürümler: [github.com/Technoscope-Tv/ntp-server](https://github.com/Technoscope-Tv/ntp-server). Videolar: [YouTube @Technoscope_Tv](https://www.youtube.com/@Technoscope_Tv).
