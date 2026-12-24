@@ -65,13 +65,19 @@ Belegt der Windows-Zeitdienst (W32Time) Port 123, fragt das Programm nach: Mit *
 
 Beim Start prüft das Programm einmal im Internet, ob es eine neue Version gibt. Ohne Internet wird nichts angezeigt.
 
+- **Nach Updates suchen:** Mit diesem Knopf im Kopfbereich jederzeit prüfen. Das Programm meldet, ob es eine neue Version gibt oder ob das Internet nicht erreichbar ist.
 - Gibt es eine neue Version, erscheint im Kopfbereich statt "by Kamil Özgen · Technoscope" ein gelber Link: **Neue Version vX.Y verfügbar · Aktualisieren**.
 - Nach einem Klick fragt das Programm nach. Mit **Ja** lädt es die neue Version in denselben Ordner, startet sie und löscht die alte exe.
 - Das Programm installiert nie etwas von selbst. Ohne Klick ändert sich nichts.
 - Läuft der NTP-Server, ihn zuerst stoppen.
 - Ihre Einstellungen bleiben erhalten.
 - Liegt das Programm in einem Ordner ohne Schreibrecht, öffnet sich die Release-Seite im Browser; dort die neue Zip-Datei laden.
-- Zeigt eine Desktop-Verknüpfung auf die alte exe, die Verknüpfung für die neue exe neu anlegen (der Dateiname enthält die Version).
+- Nach der Aktualisierung zeigt die Desktop-Verknüpfung automatisch auf die neue Version.
+
+## Desktop-Verknüpfung {#kisayol}
+
+Der Knopf **Desktop-Verknüpfung erstellen** unten im Fenster legt die Verknüpfung „Technoscope NTP Server“ auf den Desktop. Wird der Programmordner verschoben, den Knopf erneut anklicken.
+
 ## Fehlerbehebung {#sorunlar}
 
 **„Port 123 ist belegt“**

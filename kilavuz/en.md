@@ -65,13 +65,19 @@ If the Windows Time service (W32Time) holds port 123, the program asks: with **Y
 
 When it starts, the program checks once on the internet whether a new version exists. Without internet it shows nothing.
 
+- **Check for updates:** use this button in the header at any time. The program tells you whether there is a new version or whether it could not reach the internet.
 - If there is a new version, a yellow link replaces "by Kamil Özgen · Technoscope" in the header: **New version vX.Y available · Update**.
 - Click it and the program asks first. If you click **Yes**, it downloads the new version into the same folder, starts it and deletes the old exe.
 - The program never installs anything by itself. Nothing changes until you click.
 - If the NTP server is running, stop it first.
 - Your settings are kept.
 - If the program is in a folder it cannot write to, the release page opens in your browser; download the new zip there.
-- If a desktop shortcut points to the old exe, create it again for the new exe (the file name contains the version).
+- After an update, the desktop shortcut points to the new version automatically.
+
+## Desktop shortcut {#kisayol}
+
+The **Create desktop shortcut** button at the bottom of the window puts a "Technoscope NTP Server" shortcut on the desktop. If you move the program folder, click it again.
+
 ## Troubleshooting {#sorunlar}
 
 **"Port 123 is in use"**
