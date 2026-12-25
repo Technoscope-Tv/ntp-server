@@ -26,8 +26,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Kamera, intercom ve yayın cihazları için NTP sunucusu")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyFileVersion("1.7.0.0")]
 
 namespace Technoscope
 {
@@ -1098,7 +1098,7 @@ namespace Technoscope
             return k.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty, null, k, null) as string;
         }
 
-        // Başlıktaki "by Kamil Özgen · Technoscope" yazısının ve denetle düğmesinin yerine bağlantıyı koyar
+        // Başlıktaki "by Kamil Özgen · Technoscope" yazısının yerine bağlantıyı koyar
         public static void Bagla(Form f, Label by, Button denetle, Func<bool> mesgul, string baslik, string mesgulYazi)
         {
             if (TestModu() || by.Parent == null) return;
@@ -1116,7 +1116,6 @@ namespace Technoscope
                 lnk.Text = string.Format(Dil.T("Yeni sürüm v{0} hazır · Güncelle", "New version v{0} available · Update", "Neue Version v{0} verfügbar · Aktualisieren"), yeniSurum);
                 lnk.Visible = true;
                 by.Visible = false;
-                denetle.Visible = false;
             };
             denetle.Click += (o, e) => Denetle(f, denetle, mesgul, baslik, mesgulYazi);
             lnk.LinkClicked += (o, e) => Tikla(f, lnk, mesgul, baslik, mesgulYazi);
@@ -1564,14 +1563,6 @@ namespace Technoscope
             header.Controls.Add(new Label { Text = Dil.T("Kamera, intercom ve yayın cihazları için saat sunucusu", "Time server for cameras, intercoms and broadcast devices", "Zeitserver für Kameras, Intercoms und Sendetechnik"), Location = new Point(129, 64), AutoSize = true, ForeColor = AcikMavi, Font = new Font("Segoe UI", 10.5f), BackColor = Koyu });
             var lblBy = new Label { Text = "by Kamil Özgen  ·  Technoscope  ·  v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2), Location = new Point(129, 86), AutoSize = true, ForeColor = Color.FromArgb(120, 140, 170), Font = new Font("Segoe UI", 9f), BackColor = Koyu };
             header.Controls.Add(lblBy);
-            var btnDenetle = new Button
-            {
-                Text = Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"), Location = new Point(352, 83), Size = new Size(160, 25), Tag = "sabit",
-                FlatStyle = FlatStyle.Flat, BackColor = Tema.Baslik, ForeColor = Color.White, Cursor = Cursors.Hand, Font = new Font("Segoe UI", 9f), TabStop = false
-            };
-            btnDenetle.FlatAppearance.BorderColor = Color.FromArgb(70, 90, 120);
-            header.Controls.Add(btnDenetle);
-            Guncelleme.Bagla(this, lblBy, btnDenetle, () => Srv != null, Baslik, Dil.T("Güncellemeden önce NTP sunucusunu durdurun.", "Stop the NTP server before updating.", "Vor dem Aktualisieren bitte den NTP-Server stoppen."));
 
             // ---- Açıklama ----
             Controls.Add(new Label
@@ -1583,7 +1574,7 @@ namespace Technoscope
             });
 
             // ---- Ayarlar ve durum ----
-            var p = new Panel { Location = new Point(12, 176), Size = new Size(696, 600), BorderStyle = BorderStyle.FixedSingle };
+            var p = new Panel { Location = new Point(12, 176), Size = new Size(696, 572), BorderStyle = BorderStyle.FixedSingle };
             Controls.Add(p);
             int y = 12;
             Func<string, Label> etiket = s => { var l = new Label { Text = s, Location = new Point(12, y + 3), AutoSize = true }; p.Controls.Add(l); return l; };
@@ -1656,7 +1647,7 @@ namespace Technoscope
             btnExcel.Click += (o, e) => ExceleAktar();
             p.Controls.Add(btnExcel);
             y += 22;
-            lv = new ListView { View = View.Details, FullRowSelect = true, Location = new Point(12, y), Size = new Size(666, 138) };
+            lv = new ListView { View = View.Details, FullRowSelect = true, Location = new Point(12, y), Size = new Size(666, 124) };
             lv.Columns.Add(Dil.T("IP adresi", "IP address", "IP-Adresse"), 105);
             lv.Columns.Add(Dil.T("Cihaz adı", "Device name", "Gerätename"), 140);
             lv.Columns.Add(Dil.T("Üretici", "Manufacturer", "Hersteller"), 130);
@@ -1667,16 +1658,19 @@ namespace Technoscope
                                                "Clock offset: difference between the device's own clock in its last request and this server. Can be large at first and shrinks as the device synchronises.",
                                                "Zeitabweichung: Unterschied zwischen der eigenen Uhr des Geräts in der letzten Anfrage und diesem Server. Anfangs evtl. groß, wird mit der Synchronisierung kleiner."));
             p.Controls.Add(lv);
-            y += 144;
-            txtLog = new TextBox { Location = new Point(12, y), Size = new Size(666, 58), Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 8.5f) };
+            y += 130;
+            txtLog = new TextBox { Location = new Point(12, y), Size = new Size(666, 44), Multiline = true, ReadOnly = true, ScrollBars = ScrollBars.Vertical, Font = new Font("Consolas", 8.5f) };
             p.Controls.Add(txtLog);
 
             // ---- Alt satır ----
-            lblAltDurum = new Label { Location = new Point(228, 792), Size = new Size(370, 22), ForeColor = Metin };
+            lblAltDurum = new Label { Location = new Point(16, 756), Size = new Size(688, 22), ForeColor = Metin };
             Controls.Add(lblAltDurum);
-            var btnKisayol = new Button { Text = Dil.T("Masaüstüne kısayol oluştur", "Create desktop shortcut", "Desktop-Verknüpfung erstellen"), Location = new Point(12, 786), Size = new Size(206, 32), FlatStyle = FlatStyle.System };
+            var btnKisayol = new Button { Text = Dil.T("Masaüstüne kısayol oluştur", "Create desktop shortcut", "Desktop-Verknüpfung erstellen"), Location = new Point(12, 786), Size = new Size(214, 32), FlatStyle = FlatStyle.System };
             btnKisayol.Click += (o, e) => KisayolKoy();
             Controls.Add(btnKisayol);
+            var btnDenetle = new Button { Text = Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"), Location = new Point(234, 786), Size = new Size(180, 32), FlatStyle = FlatStyle.System };
+            Controls.Add(btnDenetle);
+            Guncelleme.Bagla(this, lblBy, btnDenetle, () => Srv != null, Baslik, Dil.T("Güncellemeden önce NTP sunucusunu durdurun.", "Stop the NTP server before updating.", "Vor dem Aktualisieren bitte den NTP-Server stoppen."));
             var btnKapat = new Button { Text = Dil.T("Kapat", "Close", "Schließen"), Location = new Point(604, 786), Size = new Size(104, 32), FlatStyle = FlatStyle.System };
             btnKapat.Click += (o, e) => Close();
             Controls.Add(btnKapat);
