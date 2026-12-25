@@ -65,7 +65,7 @@ If the Windows Time service (W32Time) holds port 123, the program asks: with **Y
 
 When it starts, the program checks once on the internet whether a new version exists. Without internet it shows nothing.
 
-- **Check for updates:** use this button in the header at any time. The program tells you whether there is a new version or whether it could not reach the internet.
+- **Check for updates:** use this link in the header at any time. The program tells you whether there is a new version or whether it could not reach the internet.
 - If there is a new version, a yellow link replaces "by Kamil Özgen · Technoscope" in the header: **New version vX.Y available · Update**.
 - Click it and the program asks first. If you click **Yes**, it downloads the new version into the same folder, starts it and deletes the old exe.
 - The program never installs anything by itself. Nothing changes until you click.

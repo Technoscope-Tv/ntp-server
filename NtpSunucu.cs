@@ -26,8 +26,8 @@ using System.Windows.Forms;
 [assembly: AssemblyCompany("Kamil Özgen · Technoscope")]
 [assembly: AssemblyCopyright("© 2026 Kamil Özgen · Technoscope")]
 [assembly: AssemblyDescription("Kamera, intercom ve yayın cihazları için NTP sunucusu")]
-[assembly: AssemblyVersion("1.6.0.0")]
-[assembly: AssemblyFileVersion("1.6.0.0")]
+[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyFileVersion("1.7.0.0")]
 
 namespace Technoscope
 {
@@ -1099,7 +1099,7 @@ namespace Technoscope
         }
 
         // Başlıktaki "by Kamil Özgen · Technoscope" yazısının ve denetle düğmesinin yerine bağlantıyı koyar
-        public static void Bagla(Form f, Label by, Button denetle, Func<bool> mesgul, string baslik, string mesgulYazi)
+        public static void Bagla(Form f, Label by, LinkLabel denetle, Func<bool> mesgul, string baslik, string mesgulYazi)
         {
             if (TestModu() || by.Parent == null) return;
             var lnk = new LinkLabel
@@ -1178,8 +1178,8 @@ namespace Technoscope
             return true;
         }
 
-        // "Güncellemeleri denetle" düğmesi: sonucu her durumda söyler
-        static void Denetle(Form f, Button btn, Func<bool> mesgul, string baslik, string mesgulYazi)
+        // "Güncellemeleri denetle" bağlantısı: sonucu her durumda söyler
+        static void Denetle(Form f, LinkLabel btn, Func<bool> mesgul, string baslik, string mesgulYazi)
         {
             if (indiriliyor) return;
             string yazi = btn.Text;
@@ -1560,18 +1560,14 @@ namespace Technoscope
             KeyPreview = true;
             KeyDown += (o, e) => { if (e.KeyCode == Keys.F1) { e.Handled = true; KilavuzForm.Goster(null); } };
             SosyalEkle(header, 610);
+            var lnkDenetle = new LinkLabel { Text = Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"), AutoSize = true, Location = new Point(610, 88), BackColor = Koyu, LinkColor = AcikMavi, ActiveLinkColor = Color.White, LinkBehavior = LinkBehavior.HoverUnderline, Font = new Font("Segoe UI", 9f) };
+            header.Controls.Add(lnkDenetle);
+            lnkDenetle.Left = 610 - lnkDenetle.PreferredWidth - 14;
             header.Controls.Add(new Label { Text = Dil.T("NTP Server", "NTP Server", "NTP-Server"), Location = new Point(126, 22), AutoSize = true, ForeColor = Color.White, Font = new Font("Segoe UI Semibold", 20f), BackColor = Koyu });
             header.Controls.Add(new Label { Text = Dil.T("Kamera, intercom ve yayın cihazları için saat sunucusu", "Time server for cameras, intercoms and broadcast devices", "Zeitserver für Kameras, Intercoms und Sendetechnik"), Location = new Point(129, 64), AutoSize = true, ForeColor = AcikMavi, Font = new Font("Segoe UI", 10.5f), BackColor = Koyu });
             var lblBy = new Label { Text = "by Kamil Özgen  ·  Technoscope  ·  v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2), Location = new Point(129, 86), AutoSize = true, ForeColor = Color.FromArgb(120, 140, 170), Font = new Font("Segoe UI", 9f), BackColor = Koyu };
             header.Controls.Add(lblBy);
-            var btnDenetle = new Button
-            {
-                Text = Dil.T("Güncellemeleri denetle", "Check for updates", "Nach Updates suchen"), Location = new Point(352, 83), Size = new Size(160, 25), Tag = "sabit",
-                FlatStyle = FlatStyle.Flat, BackColor = Tema.Baslik, ForeColor = Color.White, Cursor = Cursors.Hand, Font = new Font("Segoe UI", 9f), TabStop = false
-            };
-            btnDenetle.FlatAppearance.BorderColor = Color.FromArgb(70, 90, 120);
-            header.Controls.Add(btnDenetle);
-            Guncelleme.Bagla(this, lblBy, btnDenetle, () => Srv != null, Baslik, Dil.T("Güncellemeden önce NTP sunucusunu durdurun.", "Stop the NTP server before updating.", "Vor dem Aktualisieren bitte den NTP-Server stoppen."));
+            Guncelleme.Bagla(this, lblBy, lnkDenetle, () => Srv != null, Baslik, Dil.T("Güncellemeden önce NTP sunucusunu durdurun.", "Stop the NTP server before updating.", "Vor dem Aktualisieren bitte den NTP-Server stoppen."));
 
             // ---- Açıklama ----
             Controls.Add(new Label

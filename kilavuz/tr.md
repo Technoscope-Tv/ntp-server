@@ -65,7 +65,7 @@ Saat isteyen her cihaz listede görünür: IP adresi, cihaz adı, üretici, iste
 
 Program açılışta internetten yeni sürüm olup olmadığına bir kez bakar. İnternet yoksa hiçbir şey göstermez.
 
-- **Güncellemeleri denetle:** Başlıktaki bu düğmeyle istediğiniz zaman bakabilirsiniz. Program yeni sürüm olup olmadığını ya da internete ulaşamadığını söyler.
+- **Güncellemeleri denetle:** Başlıktaki bu bağlantıyla istediğiniz zaman bakabilirsiniz. Program yeni sürüm olup olmadığını ya da internete ulaşamadığını söyler.
 - Yeni sürüm varsa başlıkta "by Kamil Özgen · Technoscope" yazısının yerinde sarı bir bağlantı çıkar: **Yeni sürüm vX.Y hazır · Güncelle**.
 - Bağlantıya basınca program onay ister. **Evet** derseniz yeni sürümü indirir, aynı klasöre koyar, yeni sürümü açar ve eski exe'yi siler.
 - Program kendiliğinden hiçbir şey kurmaz. Siz basmadıkça bir şey değişmez.

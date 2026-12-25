@@ -65,7 +65,7 @@ Belegt der Windows-Zeitdienst (W32Time) Port 123, fragt das Programm nach: Mit *
 
 Beim Start prüft das Programm einmal im Internet, ob es eine neue Version gibt. Ohne Internet wird nichts angezeigt.
 
-- **Nach Updates suchen:** Mit diesem Knopf im Kopfbereich jederzeit prüfen. Das Programm meldet, ob es eine neue Version gibt oder ob das Internet nicht erreichbar ist.
+- **Nach Updates suchen:** Mit diesem Link im Kopfbereich jederzeit prüfen. Das Programm meldet, ob es eine neue Version gibt oder ob das Internet nicht erreichbar ist.
 - Gibt es eine neue Version, erscheint im Kopfbereich statt "by Kamil Özgen · Technoscope" ein gelber Link: **Neue Version vX.Y verfügbar · Aktualisieren**.
 - Nach einem Klick fragt das Programm nach. Mit **Ja** lädt es die neue Version in denselben Ordner, startet sie und löscht die alte exe.
 - Das Programm installiert nie etwas von selbst. Ohne Klick ändert sich nichts.
