@@ -76,7 +76,14 @@ Program açılışta internetten yeni sürüm olup olmadığına bir kez bakar. 
 
 ## Masaüstü kısayolu {#kisayol}
 
-Pencerenin altındaki **Masaüstüne kısayol oluştur** düğmesi masaüstüne "Technoscope NTP Server" kısayolunu koyar. Program klasörünü taşırsanız düğmeye yeniden basın.
+Pencerenin altındaki **Masaüstüne kısayol oluştur** düğmesi masaüstüne "NTP Server" kısayolunu koyar; eski adlı kısayol yeni adı alır. Program klasörünü taşırsanız düğmeye yeniden basın.
+
+## Saatin yanında ve Windows ile başlatma {#tepsi}
+
+- **Çarpıya basınca kapanmasın, saatin yanında çalışsın:** Çarpı pencereyi gizler. Simgeye tıklayınca geri gelir, sağ tıkta **Çıkış** vardır. **Kapat** düğmesi programdan çıkar.
+- **Windows ile başlat:** Program oturum açınca kendiliğinden açılır (Görev Zamanlayıcı ile, yönetici izni sormadan).
+- **Windows açılışında saatin yanında başlasın:** Yalnız Windows açarken gizli başlar.
+- **Windows açılışında NTP sunucusu da başlasın:** Son ayarlarla sunucu kendiliğinden başlar. 123 numaralı port Windows Saat hizmetindeyse program yine sorar.
 
 ## Sorun giderme {#sorunlar}
 

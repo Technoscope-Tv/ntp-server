@@ -14,6 +14,7 @@ using System.Net.NetworkInformation;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -946,7 +947,7 @@ namespace Technoscope
 
         KilavuzForm()
         {
-            Text = Dil.T("Kılavuz", "Manual", "Handbuch") + " · " + AnaForm.Baslik;
+            Text = Dil.T("Kılavuz", "Manual", "Handbuch") + " · " + AnaForm.KisaAd;
             StartPosition = FormStartPosition.CenterScreen;
             Size = new Size(860, Math.Min(820, Screen.PrimaryScreen.WorkingArea.Height - 40));
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
@@ -970,6 +971,78 @@ namespace Technoscope
         }
 
         void Kaydir(string b) { try { var el = wb.Document.GetElementById(b); if (el != null) el.ScrollIntoView(true); } catch { } }
+    }
+
+    // ================= Windows ile başlat =================
+    // Program yönetici izni istediği için kayıt defteri (Run) yerine zamanlanmış görev: her açılışta izin sorulmaz
+    static class WindowsBaslat
+    {
+        public static string Gorev = "Technoscope NTP Server";
+        public const string Arg = "--acilis";   // programı Windows'un açtığını belli eder
+
+        static int Calistir(string arg, StringBuilder cikti)
+        {
+            var bilgi = new ProcessStartInfo("schtasks.exe", arg) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true };
+            if (cikti != null) bilgi.StandardOutputEncoding = Encoding.GetEncoding(System.Globalization.CultureInfo.CurrentCulture.TextInfo.OEMCodePage);
+            using (var p = Process.Start(bilgi))
+            {
+                p.ErrorDataReceived += (o, e) => { };
+                p.BeginErrorReadLine();
+                string c = p.StandardOutput.ReadToEnd();
+                p.WaitForExit();
+                if (cikti != null) cikti.Append(c);
+                return p.ExitCode;
+            }
+        }
+
+        // Görevdeki program yolu; görev yoksa null
+        public static string Kayitli()
+        {
+            try
+            {
+                var sb = new StringBuilder();
+                if (Calistir("/query /tn \"" + Gorev + "\" /xml", sb) != 0) return null;
+                var m = Regex.Match(sb.ToString(), "<Command>(.*?)</Command>");
+                return m.Success ? WebUtility.HtmlDecode(m.Groups[1].Value).Trim('"') : null;
+            }
+            catch { return null; }
+        }
+
+        public static string Xml(string exe, string kullanici)
+        {
+            Func<string, string> k = System.Security.SecurityElement.Escape;
+            return "<?xml version=\"1.0\" encoding=\"UTF-16\"?>\r\n<Task version=\"1.2\" xmlns=\"http://schemas.microsoft.com/windows/2004/02/mit/task\">" +
+                "<RegistrationInfo><Author>Technoscope</Author><Description>Technoscope NTP Server</Description></RegistrationInfo>" +
+                "<Triggers><LogonTrigger><Enabled>true</Enabled><UserId>" + k(kullanici) + "</UserId></LogonTrigger></Triggers>" +
+                "<Principals><Principal id=\"Author\"><UserId>" + k(kullanici) + "</UserId><LogonType>InteractiveToken</LogonType><RunLevel>HighestAvailable</RunLevel></Principal></Principals>" +
+                "<Settings><MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries><StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>" +
+                "<AllowHardTerminate>true</AllowHardTerminate><Enabled>true</Enabled><ExecutionTimeLimit>PT0S</ExecutionTimeLimit><Priority>5</Priority></Settings>" +
+                "<Actions Context=\"Author\"><Exec><Command>" + k(exe) + "</Command><Arguments>" + Arg + "</Arguments><WorkingDirectory>" + k(Path.GetDirectoryName(exe)) + "</WorkingDirectory></Exec></Actions></Task>";
+        }
+
+        public static void Ayarla(bool ac)
+        {
+            if (!ac)
+            {
+                if (Kayitli() != null && Calistir("/delete /f /tn \"" + Gorev + "\"", null) != 0) throw new Exception("schtasks /delete");
+                return;
+            }
+            string xml = Path.Combine(Path.GetTempPath(), "technoscope-ntp-gorev.xml");
+            File.WriteAllText(xml, Xml(Application.ExecutablePath, WindowsIdentity.GetCurrent().Name), Encoding.Unicode);
+            try { if (Calistir("/create /f /tn \"" + Gorev + "\" /xml \"" + xml + "\"", null) != 0) throw new Exception("schtasks /create"); }
+            finally { try { File.Delete(xml); } catch { } }
+        }
+
+        // Güncelleme exe'nin adını değiştirir: görev eski ya da artık olmayan dosyayı gösteriyorsa bu exe'ye çevrilir
+        public static void Duzelt(string eski)
+        {
+            try
+            {
+                var yol = Kayitli(); if (yol == null) return;
+                if (!File.Exists(yol) || eski != null && string.Equals(yol, eski, StringComparison.OrdinalIgnoreCase)) Ayarla(true);
+            }
+            catch { }
+        }
     }
 
     // ================= Güncelleme (soran) =================
@@ -996,6 +1069,11 @@ namespace Technoscope
         {
             var args = Environment.GetCommandLineArgs();
             int i = Array.IndexOf(args, "--eskisini-sil");
+            if (!TestModu())
+            {
+                KisayolAdlandir();
+                WindowsBaslat.Duzelt(i >= 0 && i + 1 < args.Length ? args[i + 1] : null);
+            }
             if (i < 0 || i + 1 >= args.Length) return;
             string eski = args[i + 1];
             if (string.Equals(Path.GetFullPath(eski), Path.GetFullPath(Application.ExecutablePath), StringComparison.OrdinalIgnoreCase)) return;
@@ -1064,12 +1142,26 @@ namespace Technoscope
             catch { }
         }
 
-        // Verilen klasöre (masaüstü) "Technoscope NTP Server" kısayolu koyar; varsa bu exe'ye çevrilir
+        // v2.0: eski adlı kısayol yeni adı alır; masaüstünde ikinci kısayol kalmaz
+        public static void KisayolAdlandir(string klasor = null)
+        {
+            try
+            {
+                klasor = klasor ?? Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                string eski = Path.Combine(klasor, "Technoscope NTP Server.lnk"), yeni = Path.Combine(klasor, AnaForm.KisaAd + ".lnk");
+                if (!File.Exists(eski)) return;
+                if (File.Exists(yeni)) File.Delete(eski); else File.Move(eski, yeni);
+            }
+            catch { }
+        }
+
+        // Verilen klasöre (masaüstü) "NTP Server" kısayolu koyar; varsa bu exe'ye çevrilir
         public static string KisayolOlustur(string klasor, string exe)
         {
             var t = Type.GetTypeFromProgID("WScript.Shell");
             if (t == null) throw new Exception("WScript.Shell");
-            string yol = Path.Combine(klasor, "Technoscope NTP Server.lnk");
+            KisayolAdlandir(klasor);
+            string yol = Path.Combine(klasor, AnaForm.KisaAd + ".lnk");
             object kabuk = Activator.CreateInstance(t), k = null;
             try
             {
@@ -1078,7 +1170,7 @@ namespace Technoscope
                 kt.InvokeMember("TargetPath", BindingFlags.SetProperty, null, k, new object[] { exe });
                 kt.InvokeMember("WorkingDirectory", BindingFlags.SetProperty, null, k, new object[] { Path.GetDirectoryName(exe) });
                 kt.InvokeMember("IconLocation", BindingFlags.SetProperty, null, k, new object[] { exe + ",0" });
-                kt.InvokeMember("Description", BindingFlags.SetProperty, null, k, new object[] { "Technoscope NTP Server" });
+                kt.InvokeMember("Description", BindingFlags.SetProperty, null, k, new object[] { AnaForm.KisaAd });
                 kt.InvokeMember("Save", BindingFlags.InvokeMethod, null, k, null);
             }
             finally
@@ -1304,6 +1396,7 @@ namespace Technoscope
     static class Program
     {
         public static bool Yeniden;
+        public static bool Acilista;   // programı Windows açtı
         public static Point? SonKonum;
         [DllImport("user32.dll")] static extern bool SetProcessDPIAware();
 
@@ -1312,10 +1405,11 @@ namespace Technoscope
         {
             if (args.Length > 0 && args[0] == "--selftest") return KendiniSina(args.Length > 1 ? args[1] : "selftest.txt");
             if (args.Length > 0 && args[0] == "--ekran") return EkranGoruntusu(args);
+            if (args.Length == 0 && AnaForm.TepsidekiniGoster()) return 0;   // saatin yanında duran program varsa o açılır
             Dil.Yukle(AnaForm.AyarDosyasi);
             if (!IsAdmin())
             {
-                try { Process.Start(new ProcessStartInfo(Application.ExecutablePath) { UseShellExecute = true, Verb = "runas" }); }
+                try { Process.Start(new ProcessStartInfo(Application.ExecutablePath, string.Join(" ", args.Select(x => "\"" + x + "\""))) { UseShellExecute = true, Verb = "runas" }); }
                 catch
                 {
                     MessageBox.Show(Dil.T("Bu program güvenlik duvarı izni ve Windows Saat hizmeti için yönetici izni ister.\n\nLütfen açılan pencerede \"Evet\"e tıklayın.",
@@ -1329,12 +1423,13 @@ namespace Technoscope
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Tema.Yukle(AnaForm.AyarDosyasi);
+            Acilista = args.Contains(WindowsBaslat.Arg);
             Guncelleme.EskiyiSil();
             do { Yeniden = false; Application.Run(new AnaForm()); } while (Yeniden);
             return 0;
         }
 
-        static bool IsAdmin()
+        internal static bool IsAdmin()
         {
             try { return new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator); }
             catch { return false; }
@@ -1373,6 +1468,31 @@ namespace Technoscope
                     kontrol(Path.GetFileName(Guncelleme.KisayolHedefi(lnk)) == Path.GetFileName(yeniExe), "Kısayol güncellemeden sonra yeni sürümü gösteriyor");
                 }
                 finally { try { Directory.Delete(kd, true); } catch { } }
+
+                string kk = Path.Combine(Path.GetTempPath(), "ntp-ad-" + Guid.NewGuid().ToString("N"));
+                Directory.CreateDirectory(kk);
+                try
+                {
+                    string eskiL = Path.Combine(kk, "Technoscope NTP Server.lnk"), yeniL = Path.Combine(kk, "NTP Server.lnk");
+                    File.WriteAllText(eskiL, ""); Guncelleme.KisayolAdlandir(kk);
+                    kontrol(!File.Exists(eskiL) && File.Exists(yeniL), "Kısayol: eski ad \"NTP Server\" olur");
+                    File.WriteAllText(eskiL, ""); Guncelleme.KisayolAdlandir(kk);
+                    kontrol(!File.Exists(eskiL) && File.Exists(yeniL), "Kısayol: ikinci kısayol kalmaz");
+                }
+                finally { try { Directory.Delete(kk, true); } catch { } }
+                kontrol(AnaForm.TepsiyeGider(CloseReason.UserClosing, true, false, false) && !AnaForm.TepsiyeGider(CloseReason.UserClosing, false, false, false)
+                    && !AnaForm.TepsiyeGider(CloseReason.WindowsShutDown, true, false, false) && !AnaForm.TepsiyeGider(CloseReason.ApplicationExitCall, true, false, false)
+                    && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, true, false) && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, false, true), "Çarpı yalnız seçiliyse saatin yanına küçültür");
+                if (Program.IsAdmin())
+                {
+                    var eskiGorev = WindowsBaslat.Gorev; WindowsBaslat.Gorev = "Technoscope NTP Server (test)";
+                    try
+                    {
+                        WindowsBaslat.Ayarla(true); string yol = WindowsBaslat.Kayitli(); WindowsBaslat.Ayarla(false);
+                        kontrol(string.Equals(yol, Application.ExecutablePath, StringComparison.OrdinalIgnoreCase) && WindowsBaslat.Kayitli() == null, "Windows ile başlat: görev açılıp kapanır");
+                    }
+                    finally { WindowsBaslat.Gorev = eskiGorev; }
+                }
 
                 var srv = new NtpSunucu { Adres = IPAddress.Loopback, Port = 12399, YerelStratum = 10 };
                 srv.Baslat();
@@ -1466,6 +1586,7 @@ namespace Technoscope
         internal static readonly string AyarDosyasi = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "Technoscope", "NtpSunucu.txt");
         public static string Baslik { get { return "Technoscope NTP Server"; } }
+        public const string KisaAd = "NTP Server";   // üst çubuk, görev çubuğu, saatin yanı, kısayol
         const string KuralAdi = "Technoscope NTP Server";
         const string EskiKuralAdi = "Technoscope NTP Server"; // v1.3 ve öncesi
 
@@ -1489,11 +1610,12 @@ namespace Technoscope
         ListView lv;
         System.Windows.Forms.Timer saatZamanlayici, listeZamanlayici;
         volatile bool listeKirli;
+        CheckBox chkTepsi, chkBaslat, chkSaat, chkSunucu; NotifyIcon tepsi; EventWaitHandle goster; System.Windows.Forms.Timer gosterSaat; bool cikiliyor, yukleniyor;
 
 
         public AnaForm()
         {
-            Text = Baslik + " v" + Assembly.GetExecutingAssembly().GetName().Version.ToString(2);
+            Text = KisaAd;
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             if (Program.SonKonum.HasValue) { StartPosition = FormStartPosition.Manual; Location = Program.SonKonum.Value; }
@@ -1502,7 +1624,7 @@ namespace Technoscope
             Font = new Font("Segoe UI", 9.5f);
             AutoScaleMode = AutoScaleMode.Dpi;
             AutoScaleDimensions = new SizeF(96f, 96f);
-            ClientSize = new Size(720, 828);
+            ClientSize = new Size(720, 926);
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); } catch { }
 
             // ---- Başlık ----
@@ -1674,8 +1796,17 @@ namespace Technoscope
             btnKisayol.Click += (o, e) => KisayolKoy();
             Controls.Add(btnKisayol);
             var btnKapat = new Button { Text = Dil.T("Kapat", "Close", "Schließen"), Location = new Point(604, 786), Size = new Size(104, 32), FlatStyle = FlatStyle.System };
-            btnKapat.Click += (o, e) => Close();
+            btnKapat.Click += (o, e) => { cikiliyor = true; Close(); };
             Controls.Add(btnKapat);
+            new ToolTip().SetToolTip(btnKisayol, Dil.T("Masaüstüne \"NTP Server\" adlı kısayol koy. Güncellemeden sonra kısayol kendiliğinden yeni sürümü açar.",
+                "Put a shortcut named \"NTP Server\" on the desktop. After an update it opens the new version by itself.",
+                "Legt die Verknüpfung \"NTP Server\" auf den Desktop. Nach einem Update öffnet sie von selbst die neue Version."));
+
+            chkTepsi = new CheckBox { Text = Dil.T("Çarpıya basınca kapanmasın, saatin yanında çalışsın", "Close button keeps it running next to the clock", "Schließen: neben der Uhr weiterlaufen"), Location = new Point(14, 828), AutoSize = true };
+            chkBaslat = new CheckBox { Text = Dil.T("Windows ile başlat", "Start with Windows", "Mit Windows starten"), Location = new Point(14, 852), AutoSize = true, Checked = !Demo && WindowsBaslat.Kayitli() != null };
+            chkSaat = new CheckBox { Text = Dil.T("Windows açılışında saatin yanında başlasın", "At Windows start, stay next to the clock", "Beim Windows-Start neben der Uhr starten"), Location = new Point(14, 876), AutoSize = true };
+            chkSunucu = new CheckBox { Text = Dil.T("Windows açılışında NTP sunucusu da başlasın", "At Windows start, also start the NTP server", "Beim Windows-Start auch den NTP-Server starten"), Location = new Point(14, 900), AutoSize = true };
+            Controls.AddRange(new Control[] { chkTepsi, chkBaslat, chkSaat, chkSunucu });
 
             saatZamanlayici = new System.Windows.Forms.Timer { Interval = 100 };
             saatZamanlayici.Tick += (o, e) => SaatGoster();
@@ -1684,9 +1815,31 @@ namespace Technoscope
             listeZamanlayici.Tick += (o, e) => { if (listeKirli) { listeKirli = false; ListeYenile(); } };
             listeZamanlayici.Start();
 
+            yukleniyor = true;
             AyarlariYukle();
+            yukleniyor = false;
             KaynakDegisti();
+            foreach (var c in new[] { chkTepsi, chkSaat, chkSunucu }) c.CheckedChanged += (o, e) => { if (!yukleniyor) AyarlariKaydet(); };
+            chkBaslat.CheckedChanged += (o, e) => BaslatAyarla();
             FormClosing += Kapaniyor;
+            FormClosed += (o, e) => TepsiKaldir();
+            if (Program.Acilista && !Demo)
+            {
+                Program.Acilista = false;
+                bool gizli = chkSaat.Checked, sunucu = chkSunucu.Checked;
+                if (gizli) Opacity = 0;   // pencere görünüp kaybolmasın
+                Shown += (o, e) => BeginInvoke((Action)(() =>
+                {
+                    if (gizli) { TepsiyeKucult(); Opacity = 1; }
+                    if (sunucu) SunucuyuAcilistaBaslat();
+                }));
+            }
+            // Küçük ekranlarda pencere ekrana sığsın: yükseklik kısalır, kaydırma çubuğu çıkar
+            if (!Demo)
+            {
+                int bos = Screen.FromPoint(Cursor.Position).WorkingArea.Height - (Height - ClientSize.Height) - 8;
+                if (bos < 926) { AutoScroll = true; AutoScrollMinSize = new Size(720, 926); ClientSize = new Size(720 + SystemInformation.VerticalScrollBarWidth, Math.Max(400, bos)); }
+            }
         }
 
         // ---- Kart ----
@@ -1921,6 +2074,7 @@ namespace Technoscope
                     {
                         if (deneme == 0 && W32TimeCalisiyor())
                         {
+                            if (!Visible) AnaGoster();
                             if (MessageBox.Show(this, Dil.T("123 numaralı portu Windows Saat hizmeti (W32Time) kullanıyor.\n\nProgram çalıştığı sürece bu hizmet durdurulsun mu? Programı kapatınca yeniden başlatılır.",
                                                             "Port 123 is used by the Windows Time service (W32Time).\n\nStop this service while the program runs? It is restarted when you close the program.",
                                                             "Port 123 wird vom Windows-Zeitdienst (W32Time) verwendet.\n\nDiesen Dienst stoppen, solange das Programm läuft? Er wird beim Schließen wieder gestartet."),
@@ -2062,14 +2216,98 @@ namespace Technoscope
         void Kapaniyor(object o, FormClosingEventArgs e)
         {
             if (Demo) return;
+            if (TepsiyeGider(e.CloseReason, chkTepsi.Checked, Program.Yeniden, cikiliyor)) { e.Cancel = true; AyarlariKaydet(); TepsiyeKucult(); return; }
             if (Srv != null && !Program.Yeniden)
             {
-                if (MessageBox.Show(this, Dil.T("NTP sunucusu çalışıyor. Durdurulup kapatılsın mı?", "The NTP server is running. Stop it and close?", "Der NTP-Server läuft. Stoppen und schließen?"),
-                    Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { e.Cancel = true; return; }
+                // Saatin yanındayken Windows kapanıyorsa soru sorulmaz
+                bool sorma = e.CloseReason == CloseReason.WindowsShutDown && !Visible;
+                if (!sorma && MessageBox.Show(this, Dil.T("NTP sunucusu çalışıyor. Durdurulup kapatılsın mı?", "The NTP server is running. Stop it and close?", "Der NTP-Server läuft. Stoppen und schließen?"),
+                    Baslik, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) { e.Cancel = true; cikiliyor = false; return; }
                 Durdur(Dil.T("Sunucu durduruldu.", "Server stopped.", "Server gestoppt."), Metin);
             }
             if (w32timeDurduruldu && !Program.Yeniden) Ag.Calistir("net", "start w32time", null);
             AyarlariKaydet();
+        }
+
+        // ---- Saatin yanındaki simge ----
+        // Yalnız kullanıcının çarpısı küçültür: güncelleme, Windows'un kapanması ve dil / tema yenilemesi kapatır
+        internal static bool TepsiyeGider(CloseReason neden, bool secili, bool yeniliyor, bool cikis) { return secili && neden == CloseReason.UserClosing && !yeniliyor && !cikis; }
+
+        const string GosterAdi = "TechnoscopeNtpServer.Goster";
+        void TepsiyeKucult()
+        {
+            Hide();
+            if (tepsi == null)
+            {
+                var menu = new ContextMenuStrip();
+                menu.Items.Add(Dil.T("Programı aç", "Open", "Öffnen"), null, (o, e) => AnaGoster());
+                menu.Items.Add(Dil.T("Çıkış", "Exit", "Beenden"), null, (o, e) => { cikiliyor = true; Close(); });
+                tepsi = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = KisaAd, ContextMenuStrip = menu, Visible = true };
+                tepsi.MouseClick += (o, e) => { if (e.Button == MouseButtons.Left) AnaGoster(); };
+            }
+            if (goster != null) return;
+            // Kısayol yeniden tıklanırsa ikinci bir program açılmaz, bu pencere gelir.
+            // Program yönetici olarak çalıştığı için olay bu kullanıcıya açıkça izinli oluşturulur.
+            try
+            {
+                var izin = new EventWaitHandleSecurity();
+                izin.AddAccessRule(new EventWaitHandleAccessRule(WindowsIdentity.GetCurrent().User, EventWaitHandleRights.FullControl, AccessControlType.Allow));
+                bool yeni;
+                goster = new EventWaitHandle(false, EventResetMode.AutoReset, GosterAdi, out yeni, izin);
+            }
+            catch { return; }
+            gosterSaat = new System.Windows.Forms.Timer { Interval = 300 };
+            gosterSaat.Tick += (o, e) => { if (goster != null && goster.WaitOne(0)) AnaGoster(); };
+            gosterSaat.Start();
+        }
+        void AnaGoster()
+        {
+            Show(); if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate(); TepsiKaldir();
+        }
+        void TepsiKaldir()
+        {
+            if (gosterSaat != null) { gosterSaat.Dispose(); gosterSaat = null; }
+            if (goster != null) { goster.Close(); goster = null; }
+            if (tepsi == null) return;
+            var menu = tepsi.ContextMenuStrip;
+            tepsi.Visible = false; tepsi.Dispose(); tepsi = null;
+            if (menu != null && IsHandleCreated && !IsDisposed) BeginInvoke((Action)menu.Dispose);   // menü kendi tıklaması bitmeden atılmasın
+        }
+        internal static bool TepsidekiniGoster()
+        {
+            try { using (var h = EventWaitHandle.OpenExisting(GosterAdi, EventWaitHandleRights.Modify | EventWaitHandleRights.Synchronize)) h.Set(); return true; }
+            catch { return false; }
+        }
+
+        void BaslatAyarla()
+        {
+            if (yukleniyor) return;
+            try { WindowsBaslat.Ayarla(chkBaslat.Checked); }
+            catch (Exception ex)
+            {
+                lblAltDurum.Text = Dil.T("Ayarlanamadı: ", "Could not set: ", "Konnte nicht eingestellt werden: ") + ex.Message;
+                yukleniyor = true; chkBaslat.Checked = !chkBaslat.Checked; yukleniyor = false;
+            }
+        }
+
+        // Windows açılışında sunucuyu başlatır. Ağ kartı geç hazır olabilir: 2 dakika beklenir.
+        void SunucuyuAcilistaBaslat()
+        {
+            int kalan = 60;
+            var bekle = new System.Windows.Forms.Timer { Interval = 2000 };
+            Action dene = () =>
+            {
+                if (Srv != null) { bekle.Stop(); return; }
+                var n = chkHepsi.Checked ? null : Taze();
+                bool hazir = chkHepsi.Checked || n != null && n.OperationalStatus == OperationalStatus.Up && KartAdresi(n) != null;
+                if (!hazir && --kalan > 0) return;
+                bekle.Stop();
+                BaslatDurdur();
+            };
+            bekle.Tick += (o, e) => dene();
+            bekle.Start();
+            dene();
         }
 
         // ---- Ayar dosyası ----
@@ -2094,6 +2332,9 @@ namespace Technoscope
             UstListesi(al("sonlar", ""));
             cmbUst.Text = al("ust", "");
             int st; if (int.TryParse(al("stratum", "10"), out st) && st >= 1 && st <= 15) nudStratum.Value = st;
+            chkTepsi.Checked = al("tepsi", "0") == "1";
+            chkSaat.Checked = al("acilistepsi", "0") == "1";
+            chkSunucu.Checked = al("acilissunucu", "0") == "1";
         }
 
         void AyarlariKaydet()
@@ -2106,7 +2347,8 @@ namespace Technoscope
                 {
                     "AYAR|dil|" + Dil.Kodlar[Dil.K], Tema.AyarSatiri(),
                     "N|kart|" + SeciliId(), "N|hepsi|" + (chkHepsi.Checked ? "1" : "0"), "N|kaynak|" + (rbUst.Checked ? "ust" : "yerel"),
-                    "N|ust|" + UstAdres(), "N|sonlar|" + string.Join(",", sonKullanilan), "N|stratum|" + nudStratum.Value
+                    "N|ust|" + UstAdres(), "N|sonlar|" + string.Join(",", sonKullanilan), "N|stratum|" + nudStratum.Value,
+                    "N|tepsi|" + (chkTepsi.Checked ? "1" : "0"), "N|acilistepsi|" + (chkSaat.Checked ? "1" : "0"), "N|acilissunucu|" + (chkSunucu.Checked ? "1" : "0")
                 }, Encoding.UTF8);
             }
             catch { }
@@ -2242,7 +2484,7 @@ namespace Technoscope
             try
             {
                 Guncelleme.KisayolOlustur(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), Path.GetFullPath(Application.ExecutablePath));
-                MessageBox.Show(this, Dil.T("Kısayol masaüstüne kondu: ", "Shortcut placed on the desktop: ", "Verknüpfung auf dem Desktop erstellt: ") + "Technoscope NTP Server", Baslik, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                MessageBox.Show(this, Dil.T("Kısayol masaüstüne kondu: ", "Shortcut placed on the desktop: ", "Verknüpfung auf dem Desktop erstellt: ") + "\"" + KisaAd + "\"", Baslik, MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
             {

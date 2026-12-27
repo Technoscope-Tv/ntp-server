@@ -76,7 +76,14 @@ When it starts, the program checks once on the internet whether a new version ex
 
 ## Desktop shortcut {#kisayol}
 
-The **Create desktop shortcut** button at the bottom of the window puts a "Technoscope NTP Server" shortcut on the desktop. If you move the program folder, click it again.
+The **Create desktop shortcut** button at the bottom of the window puts an "NTP Server" shortcut on the desktop; a shortcut with the old name is renamed. If you move the program folder, click it again.
+
+## Next to the clock and Windows start {#tepsi}
+
+- **Close button keeps it running next to the clock:** the close button hides the window. Click the icon to bring it back; right-click for **Exit**. The **Close** button quits the program.
+- **Start with Windows:** the program opens when you sign in (via Task Scheduler, without an administrator prompt).
+- **At Windows start, stay next to the clock:** starts hidden only when Windows starts it.
+- **At Windows start, also start the NTP server:** the server starts with the last settings. If Windows Time holds port 123, the program still asks.
 
 ## Troubleshooting {#sorunlar}
 

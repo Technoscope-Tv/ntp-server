@@ -76,7 +76,14 @@ Beim Start prüft das Programm einmal im Internet, ob es eine neue Version gibt.
 
 ## Desktop-Verknüpfung {#kisayol}
 
-Der Knopf **Desktop-Verknüpfung erstellen** unten im Fenster legt die Verknüpfung „Technoscope NTP Server“ auf den Desktop. Wird der Programmordner verschoben, den Knopf erneut anklicken.
+Der Knopf **Desktop-Verknüpfung erstellen** unten im Fenster legt die Verknüpfung „NTP Server“ auf den Desktop; eine Verknüpfung mit dem alten Namen wird umbenannt. Wird der Programmordner verschoben, den Knopf erneut anklicken.
+
+## Neben der Uhr und Autostart {#tepsi}
+
+- **Schließen: neben der Uhr weiterlaufen:** Das X blendet das Fenster aus. Ein Klick auf das Symbol holt es zurück, Rechtsklick: **Beenden**. Die Taste **Schließen** beendet das Programm.
+- **Mit Windows starten:** Das Programm öffnet sich bei der Anmeldung (über die Aufgabenplanung, ohne Administratorabfrage).
+- **Beim Windows-Start neben der Uhr starten:** startet nur beim Windows-Start ausgeblendet.
+- **Beim Windows-Start auch den NTP-Server starten:** Der Server startet mit den letzten Einstellungen. Belegt der Windows-Zeitdienst Port 123, fragt das Programm trotzdem.
 
 ## Fehlerbehebung {#sorunlar}
 
