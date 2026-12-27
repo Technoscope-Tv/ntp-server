@@ -80,6 +80,7 @@ Pencerenin altındaki **Masaüstüne kısayol oluştur** düğmesi masaüstüne 
 
 ## Saatin yanında ve Windows ile başlatma {#tepsi}
 
+- **Program ikinci kez açılmaz:** Açıkken kısayola basarsanız açık olan pencere öne gelir.
 - **Çarpıya basınca kapanmasın, saatin yanında çalışsın:** Çarpı pencereyi gizler. Simgeye tıklayınca geri gelir, sağ tıkta **Çıkış** vardır. **Kapat** düğmesi programdan çıkar.
 - **Windows ile başlat:** Program oturum açınca kendiliğinden açılır (Görev Zamanlayıcı ile, yönetici izni sormadan).
 - **Windows açılışında saatin yanında başlasın:** Yalnız Windows açarken gizli başlar.

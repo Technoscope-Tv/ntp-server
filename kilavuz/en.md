@@ -80,6 +80,7 @@ The **Create desktop shortcut** button at the bottom of the window puts an "NTP 
 
 ## Next to the clock and Windows start {#tepsi}
 
+- **The program never opens twice:** clicking the shortcut while it is running brings the open window to the front.
 - **Close button keeps it running next to the clock:** the close button hides the window. Click the icon to bring it back; right-click for **Exit**. The **Close** button quits the program.
 - **Start with Windows:** the program opens when you sign in (via Task Scheduler, without an administrator prompt).
 - **At Windows start, stay next to the clock:** starts hidden only when Windows starts it.

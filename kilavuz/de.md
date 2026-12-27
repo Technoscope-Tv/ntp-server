@@ -80,6 +80,7 @@ Der Knopf **Desktop-Verknüpfung erstellen** unten im Fenster legt die Verknüpf
 
 ## Neben der Uhr und Autostart {#tepsi}
 
+- **Das Programm öffnet sich nicht zweimal:** Ein Klick auf die Verknüpfung holt das offene Fenster nach vorn.
 - **Schließen: neben der Uhr weiterlaufen:** Das X blendet das Fenster aus. Ein Klick auf das Symbol holt es zurück, Rechtsklick: **Beenden**. Die Taste **Schließen** beendet das Programm.
 - **Mit Windows starten:** Das Programm öffnet sich bei der Anmeldung (über die Aufgabenplanung, ohne Administratorabfrage).
 - **Beim Windows-Start neben der Uhr starten:** startet nur beim Windows-Start ausgeblendet.
