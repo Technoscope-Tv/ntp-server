@@ -1393,6 +1393,57 @@ namespace Technoscope
         }
     }
 
+    // ================= Tek kopya =================
+    // Program ikinci kez açılmaz: ikinci açılış, açık olana "öne gel" işareti verip kapanır
+    static class TekKopya
+    {
+        const string Kilit = "TechnoscopeNtpServer.TekKopya", Isaret = "TechnoscopeNtpServer.Goster";
+        static Mutex kilit;
+        static EventWaitHandle isaret;
+        [DllImport("user32.dll")] static extern bool AllowSetForegroundWindow(int surec);
+
+        // Kilidi alır. Güncellemede eski sürüm kapanana kadar beklenir.
+        internal static bool Al(string ad, int bekleMs, out Mutex m)
+        {
+            m = new Mutex(false, ad);
+            try { if (m.WaitOne(bekleMs)) return true; }
+            catch (AbandonedMutexException) { return true; }   // önceki kopya kapanmış
+            m.Close(); m = null; return false;
+        }
+
+        public static bool Basla(bool guncelleme)
+        {
+            try { if (!Al(Kilit, guncelleme ? 30000 : 0, out kilit)) return false; }
+            catch { return true; }
+            try
+            {
+                // Program yönetici olarak çalıştığı için işaret bu kullanıcıya açıkça izinli oluşturulur
+                var izin = new EventWaitHandleSecurity();
+                izin.AddAccessRule(new EventWaitHandleAccessRule(WindowsIdentity.GetCurrent().User, EventWaitHandleRights.FullControl, AccessControlType.Allow));
+                bool yeni;
+                isaret = new EventWaitHandle(false, EventResetMode.AutoReset, Isaret, out yeni, izin);
+            }
+            catch { }
+            return true;
+        }
+
+        public static bool OncekiniGoster()
+        {
+            try
+            {
+                using (var h = EventWaitHandle.OpenExisting(Isaret, EventWaitHandleRights.Modify | EventWaitHandleRights.Synchronize))
+                {
+                    AllowSetForegroundWindow(-1);   // açık olan pencere öne gelebilsin
+                    h.Set();
+                }
+                return true;
+            }
+            catch { return false; }
+        }
+
+        public static bool Istendi { get { return isaret != null && isaret.WaitOne(0); } }
+    }
+
     static class Program
     {
         public static bool Yeniden;
@@ -1405,7 +1456,7 @@ namespace Technoscope
         {
             if (args.Length > 0 && args[0] == "--selftest") return KendiniSina(args.Length > 1 ? args[1] : "selftest.txt");
             if (args.Length > 0 && args[0] == "--ekran") return EkranGoruntusu(args);
-            if (args.Length == 0 && AnaForm.TepsidekiniGoster()) return 0;   // saatin yanında duran program varsa o açılır
+            if (args.Length == 0 && TekKopya.OncekiniGoster()) return 0;   // program açıksa onun penceresi öne gelir
             Dil.Yukle(AnaForm.AyarDosyasi);
             if (!IsAdmin())
             {
@@ -1425,6 +1476,7 @@ namespace Technoscope
             Tema.Yukle(AnaForm.AyarDosyasi);
             Acilista = args.Contains(WindowsBaslat.Arg);
             Guncelleme.EskiyiSil();
+            if (!TekKopya.Basla(args.Contains("--eskisini-sil"))) { if (!Acilista) TekKopya.OncekiniGoster(); return 0; }
             do { Yeniden = false; Application.Run(new AnaForm()); } while (Yeniden);
             return 0;
         }
@@ -1483,6 +1535,13 @@ namespace Technoscope
                 kontrol(AnaForm.TepsiyeGider(CloseReason.UserClosing, true, false, false) && !AnaForm.TepsiyeGider(CloseReason.UserClosing, false, false, false)
                     && !AnaForm.TepsiyeGider(CloseReason.WindowsShutDown, true, false, false) && !AnaForm.TepsiyeGider(CloseReason.ApplicationExitCall, true, false, false)
                     && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, true, false) && !AnaForm.TepsiyeGider(CloseReason.UserClosing, true, false, true), "Çarpı yalnız seçiliyse saatin yanına küçültür");
+                // Tek kopya: kilit doluyken ikinci kopya alamaz, bırakılınca alır (güncelleme)
+                string kilitAdi = "ntp-test-" + Guid.NewGuid().ToString("N");
+                Mutex m1, m2 = null; bool ilk = TekKopya.Al(kilitAdi, 0, out m1), ikinci = true, sonra = false;
+                var t1 = new Thread(() => { Mutex x; ikinci = TekKopya.Al(kilitAdi, 0, out x); }); t1.Start(); t1.Join();
+                var t3 = new Thread(() => { sonra = TekKopya.Al(kilitAdi, 5000, out m2); if (sonra) m2.ReleaseMutex(); }); t3.Start();
+                Thread.Sleep(200); m1.ReleaseMutex(); t3.Join();
+                kontrol(ilk && !ikinci && sonra, "Tek kopya: ikinci açılış engellenir, eski kapanınca yenisi açılır");
                 if (Program.IsAdmin())
                 {
                     var eskiGorev = WindowsBaslat.Gorev; WindowsBaslat.Gorev = "Technoscope NTP Server (test)";
@@ -1610,7 +1669,7 @@ namespace Technoscope
         ListView lv;
         System.Windows.Forms.Timer saatZamanlayici, listeZamanlayici;
         volatile bool listeKirli;
-        CheckBox chkTepsi, chkBaslat, chkSaat, chkSunucu; NotifyIcon tepsi; EventWaitHandle goster; System.Windows.Forms.Timer gosterSaat; bool cikiliyor, yukleniyor;
+        CheckBox chkTepsi, chkBaslat, chkSaat, chkSunucu; NotifyIcon tepsi; System.Windows.Forms.Timer gosterSaat; bool cikiliyor, yukleniyor;
 
 
         public AnaForm()
@@ -1808,6 +1867,10 @@ namespace Technoscope
             chkSunucu = new CheckBox { Text = Dil.T("Windows açılışında NTP sunucusu da başlasın", "At Windows start, also start the NTP server", "Beim Windows-Start auch den NTP-Server starten"), Location = new Point(14, 900), AutoSize = true };
             Controls.AddRange(new Control[] { chkTepsi, chkBaslat, chkSaat, chkSunucu });
 
+            gosterSaat = new System.Windows.Forms.Timer { Interval = 300 };
+            gosterSaat.Tick += (o, e) => { if (TekKopya.Istendi) AnaGoster(); };
+            if (!Demo) gosterSaat.Start();
+            FormClosed += (o, e) => gosterSaat.Dispose();
             saatZamanlayici = new System.Windows.Forms.Timer { Interval = 100 };
             saatZamanlayici.Tick += (o, e) => SaatGoster();
             saatZamanlayici.Start();
@@ -2233,7 +2296,6 @@ namespace Technoscope
         // Yalnız kullanıcının çarpısı küçültür: güncelleme, Windows'un kapanması ve dil / tema yenilemesi kapatır
         internal static bool TepsiyeGider(CloseReason neden, bool secili, bool yeniliyor, bool cikis) { return secili && neden == CloseReason.UserClosing && !yeniliyor && !cikis; }
 
-        const string GosterAdi = "TechnoscopeNtpServer.Goster";
         void TepsiyeKucult()
         {
             Hide();
@@ -2245,20 +2307,6 @@ namespace Technoscope
                 tepsi = new NotifyIcon { Icon = Icon ?? SystemIcons.Application, Text = KisaAd, ContextMenuStrip = menu, Visible = true };
                 tepsi.MouseClick += (o, e) => { if (e.Button == MouseButtons.Left) AnaGoster(); };
             }
-            if (goster != null) return;
-            // Kısayol yeniden tıklanırsa ikinci bir program açılmaz, bu pencere gelir.
-            // Program yönetici olarak çalıştığı için olay bu kullanıcıya açıkça izinli oluşturulur.
-            try
-            {
-                var izin = new EventWaitHandleSecurity();
-                izin.AddAccessRule(new EventWaitHandleAccessRule(WindowsIdentity.GetCurrent().User, EventWaitHandleRights.FullControl, AccessControlType.Allow));
-                bool yeni;
-                goster = new EventWaitHandle(false, EventResetMode.AutoReset, GosterAdi, out yeni, izin);
-            }
-            catch { return; }
-            gosterSaat = new System.Windows.Forms.Timer { Interval = 300 };
-            gosterSaat.Tick += (o, e) => { if (goster != null && goster.WaitOne(0)) AnaGoster(); };
-            gosterSaat.Start();
         }
         void AnaGoster()
         {
@@ -2267,17 +2315,10 @@ namespace Technoscope
         }
         void TepsiKaldir()
         {
-            if (gosterSaat != null) { gosterSaat.Dispose(); gosterSaat = null; }
-            if (goster != null) { goster.Close(); goster = null; }
             if (tepsi == null) return;
             var menu = tepsi.ContextMenuStrip;
             tepsi.Visible = false; tepsi.Dispose(); tepsi = null;
             if (menu != null && IsHandleCreated && !IsDisposed) BeginInvoke((Action)menu.Dispose);   // menü kendi tıklaması bitmeden atılmasın
-        }
-        internal static bool TepsidekiniGoster()
-        {
-            try { using (var h = EventWaitHandle.OpenExisting(GosterAdi, EventWaitHandleRights.Modify | EventWaitHandleRights.Synchronize)) h.Set(); return true; }
-            catch { return false; }
         }
 
         void BaslatAyarla()

@@ -39,6 +39,23 @@ jobs:
           $p = Start-Process -FilePath ".\$env:EXE" -ArgumentList "--selftest","selftest.txt" -Wait -PassThru
           Get-Content selftest.txt
           if ($p.ExitCode -ne 0) { throw "Test başarısız" }
+      - name: Deneme - iki kez açma
+        shell: pwsh
+        run: |
+          Add-Type 'using System; using System.Runtime.InteropServices; public static class W { [DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr h, int c); [DllImport("user32.dll")] public static extern bool IsIconic(IntPtr h); }'
+          function say { @(Get-Process | Where-Object { $_.ProcessName -like "Technoscope_NTP*" -or $_.ProcessName -eq "yeni" }).Count }
+          $p = Start-Process ".\$env:EXE" -PassThru; Start-Sleep 10; $p.Refresh()
+          "pencere: $($p.MainWindowTitle) sayi: $(say)"
+          [W]::ShowWindow($p.MainWindowHandle, 6) | Out-Null; Start-Sleep 2
+          Start-Process ".\$env:EXE"; Start-Sleep 6
+          "ikinci acilis sonrasi sayi: $(say)  kucuk mu: $([W]::IsIconic($p.MainWindowHandle))"
+          Copy-Item $env:EXE yeni.exe
+          Start-Process .\yeni.exe -ArgumentList "--eskisini-sil","C:\yok.exe"; Start-Sleep 4
+          "eski acikken yeni bekliyor, sayi: $(say)"
+          Stop-Process -Id $p.Id; Start-Sleep 8
+          $k = Get-Process yeni -ErrorAction SilentlyContinue
+          "eski kapaninca: sayi $(say), yeni pencere: $($k.MainWindowTitle)"
+          Get-Process yeni -ErrorAction SilentlyContinue | Stop-Process
       - name: Ekran görüntüleri
         shell: pwsh
         continue-on-error: true
